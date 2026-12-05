@@ -18,6 +18,15 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 - **Guided onboarding** for Microphone and Accessibility permissions, explaining why each is needed.
 - **Settings:** hotkey, speech model, cleanup on/off, launch at login, sounds, and a history of your last 25 dictations (kept only on this Mac).
 
+## Download
+
+**[Download Murmur for Mac](https://github.com/SawarSingh/murmur/releases/latest/download/Murmur.dmg)** (Apple silicon, macOS 14+)
+
+Open the `.dmg` and drag Murmur into Applications. This free build isn't notarized by Apple, so
+the first time you open it macOS says it can't verify the app: click **Done**, then go to
+**System Settings › Privacy & Security** and click **Open Anyway** next to Murmur (once).
+Release notes: [Releases](https://github.com/SawarSingh/murmur/releases).
+
 ## Requirements
 
 - macOS 14 Sonoma or later on Apple silicon
