@@ -152,10 +152,16 @@ ready when you stop. If Ollama isn't running, dictation still works without the 
 | `gemma3:4b` | 3.3 GB | Middle ground |
 | `qwen2.5:7b` | 4.7 GB | Better at messy speech; slower |
 
+Long dictations are cleaned in pieces of about 20–45 words, split at sentence ends or before
+"after that" / "and then" / "so". Small models stay faithful on short text and drop details on
+long passages, so this matters: a 2-minute dictation takes about 5 seconds. Each piece is
+checked separately, and a piece that fails a check is kept as you said it, with a capital
+letter and final period added.
+
 Small models sometimes reword or "answer" a dictated question instead of tidying it. Murmur
 gives them a strict delete-and-punctuate brief with worked examples, and rejects any result
-that introduces many words you didn't say or swaps in a name you didn't say ("open code" →
-"OpenAI"). In those cases it pastes the filler-removed transcript instead. Adding names to your
+that introduces many words you didn't say, swaps in a name you didn't say ("open code" →
+"OpenAI"), or leaves out meaningful words you did say ("got my last set of aligners"). In those cases it pastes the filler-removed transcript instead. Adding names to your
 Dictionary helps the most.
 
 **Claude.** Choose *Claude API*, paste an Anthropic API key from
@@ -243,5 +249,7 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
 - Whisper's Base model can transcribe the same audio slightly differently from run to run (for
   example punctuation, or "Um" heard as "Arm"). The Small model is more consistent, at the cost
   of a longer first load.
+- The cleanup can't fix words Whisper misheard ("washed" → "watched"). Add names and unusual
+  words to your Dictionary, or try the Small speech model.
 - The 3B local models occasionally keep a self-correction ("at 4. No wait, at 4") or turn a
   clause into a statement. A 7B model or Claude handles these better.

@@ -155,3 +155,33 @@ final class OllamaNameGuardTests: XCTestCase {
                                                   allowedWords: []), out)
     }
 }
+
+final class LongDictationTests: XCTestCase {
+    func testShortTextIsOnePiece() {
+        XCTAssertEqual(TextRules.chunks("See you at four tomorrow."), ["See you at four tomorrow."])
+    }
+
+    func testSplitsRunOnSpeechAtNaturalBreaks() {
+        let text = (1...6).map { "after that I went to place number \($0) and bought some things for the house" }.joined(separator: " ")
+        let pieces = TextRules.chunks(text)
+        XCTAssertGreaterThan(pieces.count, 1)
+        XCTAssertEqual(pieces.joined(separator: " "), text, "splitting must not lose or reorder words")
+        for piece in pieces.dropFirst() { XCTAssertTrue(piece.hasPrefix("after") || piece.hasPrefix("and")) }
+        for piece in pieces { XCTAssertLessThanOrEqual(piece.split(separator: " ").count, 53) }
+    }
+
+    func testDetectsDroppedDetails() {
+        let said = "and then I went to my dentist appointment which was at 10 30 am I went there and got my last sets of aligners"
+        let dropped = "And then I went to my dentist appointment at 10:30 am."
+        let kept = "And then I went to my dentist appointment, which was at 10:30 AM. I went there and got my last sets of aligners."
+        XCTAssertEqual(Set(TextRules.missingContentWords(original: said, cleaned: dropped)), ["last", "sets", "aligners"])
+        XCTAssertTrue(TextRules.missingContentWords(original: said, cleaned: kept).isEmpty)
+        XCTAssertThrowsError(try OllamaCleanup.sanitize(dropped, original: said))
+        XCTAssertEqual(try? OllamaCleanup.sanitize(kept, original: said), kept)
+    }
+
+    func testMinimalTidy() {
+        XCTAssertEqual(TextRules.minimalTidy("so we went home"), "So we went home.")
+        XCTAssertEqual(TextRules.minimalTidy("Is it done?"), "Is it done?")
+    }
+}

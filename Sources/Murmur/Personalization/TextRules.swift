@@ -136,6 +136,76 @@ enum TextRules {
         return out
     }
 
+    // MARK: Long dictations
+
+    /// Words that may start a new thought in run-on speech, where a long transcript can be split.
+    private static let breakWords: Set<String> = ["after", "then", "so", "but", "also", "because", "here", "anyway"]
+    private static let andBreakFollowers: Set<String> = ["then", "i", "also", "after", "we", "here", "now"]
+
+    /// Splits a transcript into pieces of roughly `target`…`maxWords` words, at sentence ends
+    /// when there is punctuation, else before words like "after that" / "and then" / "so".
+    static func chunks(_ text: String, target: Int = 20, maxWords: Int = 45) -> [String] {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard words.count > maxWords else { return [text] }
+
+        func bare(_ w: String) -> String { w.lowercased().trimmingCharacters(in: .punctuationCharacters) }
+        var pieces: [[String]] = []
+        var current: [String] = []
+        for (i, word) in words.enumerated() {
+            if current.count >= target {
+                let previousEndsSentence = current.last.map { ".!?".contains($0.last ?? " ") } ?? false
+                let w = bare(word)
+                let next = i + 1 < words.count ? bare(words[i + 1]) : ""
+                let isBreak = previousEndsSentence || breakWords.contains(w) || (w == "and" && andBreakFollowers.contains(next))
+                if isBreak || current.count >= maxWords {
+                    pieces.append(current)
+                    current = []
+                }
+            }
+            current.append(word)
+        }
+        // Don't leave a tiny tail on its own.
+        if !current.isEmpty {
+            if current.count < 8, !pieces.isEmpty { pieces[pieces.count - 1] += current } else { pieces.append(current) }
+        }
+        return pieces.map { $0.joined(separator: " ") }
+    }
+
+    /// Fallback formatting for a piece kept as spoken: capital first letter, final period.
+    static func minimalTidy(_ text: String) -> String {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = t.first else { return t }
+        t = first.uppercased() + t.dropFirst()
+        if let last = t.last, !".!?".contains(last) { t += "." }
+        return t
+    }
+
+    /// Words that carry meaning (not fillers or glue words), for checking nothing important was lost.
+    private static let lightWords: Set<String> = [
+        "like", "just", "really", "actually", "basically", "literally", "okay", "yeah", "well", "right",
+        "know", "mean", "kind", "sort", "maybe", "some", "that", "this", "there", "then", "they", "them",
+        "their", "what", "when", "which", "with", "have", "were", "been", "from", "into", "also", "very",
+        "going", "gonna", "wanna", "thing", "things", "stuff", "will", "would", "could", "should", "about",
+        "after", "before", "here", "only", "even", "still", "because", "while", "where", "those", "these",
+        "other", "more", "much", "many", "your", "than", "does", "doing", "done", "want", "wait", "said",
+        "went", "came", "come", "goes", "make", "made", "take", "took", "give", "gave", "away", "back",
+        "again", "today", "morning", "mean", "think", "thinking", "guess", "sure", "please", "okay",
+    ]
+
+    static func contentWords(_ text: String) -> [String] {
+        let all = text.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { $0.count >= 4 }
+        var seen = Set<String>()
+        return all.filter { !lightWords.contains($0) && seen.insert($0).inserted }
+    }
+
+    /// Meaningful words in `original` with no counterpart in `cleaned`. Matching is by the first
+    /// four letters, so "fetch" → "fetched" or "10 30" → "10:30" don't count as missing.
+    static func missingContentWords(original: String, cleaned: String) -> [String] {
+        let out = cleaned.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
+        let prefixes = Set(out.map { String($0.prefix(4)) })
+        return contentWords(original).filter { !prefixes.contains(String($0.prefix(4))) }
+    }
+
     // MARK: Snippets
 
     static func normalized(_ text: String) -> String {

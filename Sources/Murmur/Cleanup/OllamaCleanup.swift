@@ -54,7 +54,37 @@ enum OllamaCleanup {
          "So we should ship the update on Wednesday morning. Is that okay with the team?"),
     ]
 
+    /// Small models stay faithful on a few sentences but start dropping details on long passages,
+    /// so long dictations are cleaned in pieces (in parallel) and stitched back together.
     static func clean(_ transcript: String, model: String, context: CleanupService.Context) async throws -> String {
+        let pieces = TextRules.chunks(transcript)
+        if pieces.count == 1 {
+            return try await cleanPiece(transcript, model: model, context: context)
+        }
+        // One piece at a time: Ollama's parallel request handling mixed up answers between
+        // concurrent requests in testing, and the model is busy either way.
+        var results: [String] = []
+        for piece in pieces {
+            do {
+                results.append(try await cleanPiece(piece, model: model, context: context))
+            } catch OllamaError.rejected(let reason) {
+                // Keep this piece as spoken (tidied by hand) rather than lose or change it.
+                Log.cleanup.notice("Kept a piece as spoken: \(reason)")
+                if ProcessInfo.processInfo.environment["MURMUR_DEBUG_CHUNKS"] != nil {
+                    FileHandle.standardError.write("  (rejected: \(reason))\n".data(using: .utf8)!)
+                }
+                results.append(TextRules.minimalTidy(piece))
+            }
+        }
+        if ProcessInfo.processInfo.environment["MURMUR_DEBUG_CHUNKS"] != nil {
+            for (piece, result) in zip(pieces, results) {
+                FileHandle.standardError.write("· \(piece)\n  → \(result)\n".data(using: .utf8)!)
+            }
+        }
+        return results.joined(separator: " ")
+    }
+
+    private static func cleanPiece(_ transcript: String, model: String, context: CleanupService.Context) async throws -> String {
         var messages: [[String: String]] = [["role": "system", "content": systemPrompt]]
         for (user, assistant) in examples {
             messages.append(["role": "user", "content": user])
@@ -92,18 +122,24 @@ enum OllamaCleanup {
         guard !t.isEmpty else { throw OllamaError.message("The local model returned nothing.") }
         let ratio = Double(t.count) / Double(max(original.count, 1))
         guard ratio <= 1.4 || t.count <= original.count + 25, ratio >= 0.35 || original.count < 20 else {
-            throw OllamaError.message("The local model rewrote the text instead of cleaning it, so the transcript was kept.")
+            throw OllamaError.rejected("The local model rewrote the text instead of cleaning it, so the transcript was kept.")
         }
         // Cleanup mostly deletes, so nearly every word in the result should come from what was said.
         let said = Set(words(original) + allowedWords.flatMap(words))
         let result = words(t)
         let invented = result.filter { !said.contains($0) && !glueWords.contains($0) }
         if result.count >= 6, Double(invented.count) / Double(result.count) > 0.2 {
-            throw OllamaError.message("The local model reworded the text, so the transcript was kept.")
+            throw OllamaError.rejected("The local model reworded the text, so the transcript was kept.")
         }
         // Swapping in a different name or product ("open code" → "OpenAI") changes the meaning.
         if let name = inventedName(in: t, saidWords: words(original), allowed: Set(allowedWords.flatMap(words))) {
-            throw OllamaError.message("The local model changed “\(name)”, so the transcript was kept. Add the right spelling to your Dictionary.")
+            throw OllamaError.rejected("The local model changed “\(name)”, so the transcript was kept. Add the right spelling to your Dictionary.")
+        }
+        // …and it must not drop things that were said ("got my last set of aligners").
+        let missing = TextRules.missingContentWords(original: original, cleaned: t)
+        let content = TextRules.contentWords(original)
+        if missing.count >= 3 || (missing.count >= 2 && Double(missing.count) / Double(max(content.count, 1)) >= 0.3) {
+            throw OllamaError.rejected("The local model left out “\(missing.joined(separator: ", "))”, so the transcript was kept.")
         }
         return t
     }
@@ -132,8 +168,13 @@ enum OllamaCleanup {
         "do", "does", "not", "s", "t", "m", "re", "ll", "ve", "d",
     ]
 
+    /// Lowercased words, with digits and letters split apart ("10am" → "10", "am").
     private static func words(_ text: String) -> [String] {
-        text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        guard let regex = try? NSRegularExpression(pattern: #"\p{L}+|\p{N}+"#) else { return [] }
+        let lower = text.lowercased()
+        return regex.matches(in: lower, range: NSRange(lower.startIndex..., in: lower)).compactMap {
+            Range($0.range, in: lower).map { String(lower[$0]) }
+        }
     }
 
     // MARK: Server status and models
@@ -205,12 +246,14 @@ enum OllamaCleanup {
         case notRunning
         case modelMissing(String)
         case message(String)
+        /// The model's output failed a faithfulness check.
+        case rejected(String)
 
         var errorDescription: String? {
             switch self {
             case .notRunning: "Ollama isn't running. Install it from ollama.com and open it."
             case .modelMissing(let m): "The model \(m) isn't downloaded yet (Settings › Cleanup)."
-            case .message(let m): m
+            case .message(let m), .rejected(let m): m
             }
         }
     }
