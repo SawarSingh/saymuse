@@ -310,3 +310,28 @@ final class SpokenListTests: XCTestCase {
         XCTAssertNil(TextRules.detectList("Second, I think we should wait. First, though, coffee."))
     }
 }
+
+final class AudioChunkerTests: XCTestCase {
+    func testShortAudioIsOnePiece() {
+        XCTAssertEqual(AudioChunker.split(Array(repeating: 0.1, count: 16_000 * 10), sampleRate: 16_000).count, 1)
+    }
+
+    func testLongAudioIsSplitAtPausesWithoutLosingSamples() {
+        // 70 s of "speech" with a quiet gap every 9 s.
+        var samples: [Float] = []
+        for second in 0..<70 {
+            let quiet = second % 9 == 8
+            samples += Array(repeating: quiet ? 0.0 : 0.3, count: 16_000)
+        }
+        let pieces = AudioChunker.split(samples, sampleRate: 16_000)
+        XCTAssertGreaterThan(pieces.count, 2)
+        XCTAssertEqual(pieces.reduce(0) { $0 + $1.count }, samples.count)
+        for piece in pieces { XCTAssertLessThanOrEqual(piece.count, Int(29.5 * 16_000)) }
+        // Every cut lands inside a quiet second.
+        var offset = 0
+        for piece in pieces.dropLast() {
+            offset += piece.count
+            XCTAssertEqual(samples[offset], 0.0)
+        }
+    }
+}

@@ -79,8 +79,16 @@ final actor WhisperKitEngine: TranscriptionEngine {
             let tokens = tokenizer.encode(text: prompt).filter { $0 < tokenizer.specialTokens.specialTokenBegin }
             options.promptTokens = Array(tokens.prefix(180))
         }
-        let results = try await kit.transcribe(audioArray: samples, decodeOptions: options)
-        return results.map(\.text).joined(separator: " ")
+        // Whisper decodes 30-second windows. Across window boundaries the larger models sometimes
+        // drop the end or middle of a long dictation, so long audio is split here at natural
+        // pauses into pieces that each fit in one window.
+        options.chunkingStrategy = ChunkingStrategy.none
+        var texts: [String] = []
+        for piece in AudioChunker.split(samples, sampleRate: 16_000) {
+            let results = try await kit.transcribe(audioArray: piece, decodeOptions: options)
+            texts.append(results.map(\.text).joined(separator: " "))
+        }
+        return texts.joined(separator: " ")
     }
 
     enum EngineError: LocalizedError {

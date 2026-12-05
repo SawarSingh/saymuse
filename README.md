@@ -156,7 +156,13 @@ All of this is stored locally in `~/Library/Application Support/Murmur/personali
 | Base (English) | ~140 MB | Default, balanced |
 | Small (English) | ~480 MB | Most accurate, slower to load |
 
-Switching models in Settings downloads the new one when it's first needed.
+Switching models in Settings downloads the new one when it's first needed. Small loads in about
+15–20 s each time Murmur starts (a dictation during that time waits for it), then transcribes a
+minute of speech in about 3 s on an M5.
+
+Recordings longer than 24 s are split at natural pauses into pieces that each fit in one
+30-second Whisper window. Decoding across window boundaries sometimes dropped the end or the
+middle of a long dictation, especially with the Small model and Dictionary prompting.
 
 ### Cleanup
 
@@ -298,8 +304,8 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
   "cloud") until you add them to your Dictionary. The Dictionary both steers recognition and
   replaces known mis-hearings.
 - Whisper's Base model can transcribe the same audio slightly differently from run to run (for
-  example punctuation, or "Um" heard as "Arm"). The Small model is more consistent, at the cost
-  of a longer first load.
+  example punctuation, or "Um" heard as "Arm"). The Small model is more consistent and better
+  with names and accents, at the cost of a longer load when Murmur starts.
 - The cleanup can't fix words Whisper misheard ("washed" → "watched"). Add names and unusual
   words to your Dictionary, or try the Small speech model.
 - The 3B local models occasionally keep a self-correction ("at 4. No wait, at 4") or turn a
