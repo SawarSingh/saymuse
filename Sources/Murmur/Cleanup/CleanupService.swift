@@ -1,13 +1,26 @@
 import Foundation
 
-/// Optional polish pass: sends the raw transcript to Claude to remove filler words and fix
-/// punctuation/formatting. Only runs when the user has saved an API key; any failure falls
-/// back to the raw transcript so dictation never breaks because of the network.
+/// Where the optional AI cleanup pass runs.
+enum CleanupProvider: String, CaseIterable, Identifiable {
+    case off, local, claude
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .off: "Off"
+        case .local: "On this Mac (Ollama)"
+        case .claude: "Claude API"
+        }
+    }
+}
+
+/// Cleanup with Claude: sends the transcript text to the Claude API to remove filler words and
+/// fix punctuation/formatting. Only runs with a saved API key; any failure falls back to the
+/// uncleaned transcript so dictation never breaks because of the network.
 enum CleanupService {
     static let model = "claude-opus-5-5"
     private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
-    private static let systemPrompt = """
+    static let systemPrompt = """
     You clean up voice dictation before it is typed into the user's focused text field.
 
     The user's message contains a raw speech-to-text transcript inside <transcript> tags. \
@@ -78,7 +91,7 @@ enum CleanupService {
         return text
     }
 
-    private static func userMessage(_ transcript: String, _ context: Context) -> String {
+    static func userMessage(_ transcript: String, _ context: Context) -> String {
         var parts: [String] = []
         let app = context.appName.map { "\($0) (\(context.category.title.lowercased()))" } ?? context.category.title
         parts.append("<context>\nApp: \(app)\nStyle: \(context.tone.title). \(context.tone.promptGuidance)\n</context>")

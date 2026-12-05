@@ -8,7 +8,8 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 **fn** to keep listening hands-free.
 
 - **On-device transcription** with Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Core ML). Audio never leaves the Mac.
-- **Optional polish with Claude.** Removes "um"s, false starts and repeats, fixes punctuation, and handles spoken formatting ("new paragraph", lists). Off unless you add an API key, which is stored in the macOS Keychain.
+- **Filler removal, free.** A built-in filter drops "um", "uh", "er", "hmm" and stutters ("the, the") instantly, with no AI.
+- **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
 - **Learns your words.** A personal dictionary steers the speech model toward your names and jargon, and Murmur adds words automatically when you correct a misheard one.
 - **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
 - **Per-app style.** Formal in email and documents, casual in chat apps, detected from the app (or website) you're typing in.
@@ -115,28 +116,64 @@ All of this is stored locally in `~/Library/Application Support/Murmur/personali
 
 Switching models in Settings downloads the new one when it's first needed.
 
-### Cleanup with Claude (optional)
+### Cleanup
 
-Open *Settings › Cleanup*, paste an Anthropic API key from
-[console.anthropic.com](https://console.anthropic.com/settings/keys) and click **Save Key**. Then
-click **Test** to check it. The key goes only into the login Keychain (service
-`dev.murmur.Murmur`), never into files or this repo.
+Murmur cleans text in two stages (Settings › Cleanup):
 
-When cleanup is on and a key is saved, Murmur sends the **text** of each transcript (never the
-audio) to the Claude API (`claude-opus-5-5`, low effort). If the request fails or times out,
-Murmur pastes the raw transcript and shows the reason in the menu. Without a key, you get the
-raw on-device transcript.
+1. **Filler removal (always on, no AI).** Drops filler sounds (um, uh, er, hmm) and stuttered
+   short words ("the, the report"). It's instant and offline. It deliberately leaves words that
+   are only *sometimes* fillers ("like", "you know", "I mean"), because only a language model
+   can tell "I *like* it" from "it's, like, fine".
+2. **AI cleanup (optional).** Choose an engine:
 
-The API is billed by Anthropic per use, separately from Claude Pro/Max subscriptions: a
-claude.ai subscription doesn't include API usage. Cleanup costs roughly half a US cent per
-dictation with `claude-opus-5-5`. To make it much cheaper, change `CleanupService.model`.
+| Engine | Cost | Privacy | Speed* | Quality |
+| --- | --- | --- | --- | --- |
+| **On this Mac (Ollama)**, default | Free | Never leaves your Mac | ~0.3–1.3 s | Good; occasionally misses a self-correction |
+| **Claude API** | ~½ US cent per dictation | Transcript text sent to Anthropic | network-dependent | Best |
+| Off | Free | n/a | instant | Filler removal only |
+
+\*Measured on an M5 MacBook Air with `qwen2.5:3b`, for one sentence to a long paragraph.
+
+**Local setup (Ollama).** Install Ollama and start it:
+
+```bash
+brew install ollama
+brew services start ollama     # or download the app from ollama.com
+```
+
+Then download a model in Settings › Cleanup (or `ollama pull qwen2.5:3b`). Murmur talks to
+Ollama at `127.0.0.1:11434` and starts loading the model as soon as you begin speaking, so it's
+ready when you stop. If Ollama isn't running, dictation still works without the AI cleanup.
+
+| Model | Size | Notes |
+| --- | --- | --- |
+| `qwen2.5:3b` (default) | 1.9 GB | Fast, and the most faithful of the small models in our tests |
+| `llama3.2:3b` | 2.0 GB | Fast, but tends to reword and formalize |
+| `gemma3:4b` | 3.3 GB | Middle ground |
+| `qwen2.5:7b` | 4.7 GB | Better at messy speech; slower |
+
+Small models sometimes reword or "answer" a dictated question instead of tidying it. Murmur
+gives them a strict delete-and-punctuate brief with worked examples, and rejects any result
+that introduces many words you didn't say or swaps in a name you didn't say ("open code" →
+"OpenAI"). In those cases it pastes the filler-removed transcript instead. Adding names to your
+Dictionary helps the most.
+
+**Claude.** Choose *Claude API*, paste an Anthropic API key from
+[console.anthropic.com](https://console.anthropic.com/settings/keys), click **Save Key**, then
+**Test**. The key goes only into the login Keychain (service `dev.murmur.Murmur`). Murmur sends
+the transcript **text** (never audio) to `claude-opus-5-5` at low effort. The API is billed per
+use by Anthropic, separately from Claude Pro/Max subscriptions.
+
+If any cleanup fails or times out, Murmur pastes the transcript without it and shows the reason
+in the menu.
 
 ## How it works
 
 ```
 hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
    ─► TranscriptionEngine (WhisperKit on-device, prompted with your dictionary)
-   ─► dictionary fixes ─► snippet? ─► CleanupService (Claude, optional) ─► per-app style
+   ─► dictionary fixes ─► filler removal ─► snippet?
+   ─► AI cleanup (Ollama on-device, or Claude; optional) ─► per-app style
    ─► TextInserter (clipboard + ⌘V, then restores your clipboard)
    ─► CorrectionWatcher (learns from your fixes)
 ```
@@ -146,7 +183,7 @@ hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
 | `Sources/Murmur/App` | Entry point, menu bar, dictation pipeline, windows, self-test hook |
 | `Sources/Murmur/Audio` | Microphone capture and resampling |
 | `Sources/Murmur/Transcription` | `TranscriptionEngine` protocol, WhisperKit engine, model list |
-| `Sources/Murmur/Cleanup` | Claude cleanup pass |
+| `Sources/Murmur/Cleanup` | AI cleanup: Ollama (local) and Claude providers, shared prompt |
 | `Sources/Murmur/Personalization` | Dictionary, snippets, styles, app detection, correction learning |
 | `Sources/Murmur/Input` | Hotkey monitor, text insertion, permissions |
 | `Sources/Murmur/UI` | Recording pill, settings, onboarding, brand |
@@ -172,6 +209,9 @@ swift test
 # optionally biased toward some vocabulary
 "$(swift build -c release --show-bin-path)/Murmur" --transcribe clip.wav --model base.en --vocab "Kathryn, WhisperKit"
 
+# Run filler removal + local cleanup on some text (needs Ollama running)
+"$(swift build -c release --show-bin-path)/Murmur" --cleanup-local "um so like we could, uh, meet at 3, no wait, at 4" --ollama-model qwen2.5:3b
+
 # Run the Claude cleanup pass on some text (uses $ANTHROPIC_API_KEY or the Keychain key)
 "$(swift build -c release --show-bin-path)/Murmur" --cleanup "um so I think, uh, we should ship it"
 
@@ -196,4 +236,12 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
 - Audio is processed on your Mac and is not stored.
 - Your dictionary, snippets and styles stay in `personalization.json` on this Mac.
 - History (last 25 dictations) is saved in `~/Library/Application Support/Murmur/history.json`. You can clear it in Settings.
-- Network access is limited to the one-time model download and, if you turn on cleanup, transcript text sent to the Claude API.
+- Network access is limited to the one-time model download and, if you choose the Claude engine, transcript text sent to the Claude API. The Ollama engine runs on `127.0.0.1` only.
+
+## Known limitations
+
+- Whisper's Base model can transcribe the same audio slightly differently from run to run (for
+  example punctuation, or "Um" heard as "Arm"). The Small model is more consistent, at the cost
+  of a longer first load.
+- The 3B local models occasionally keep a self-correction ("at 4. No wait, at 4") or turn a
+  clause into a statement. A 7B model or Claude handles these better.

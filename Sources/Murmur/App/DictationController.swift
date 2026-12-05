@@ -195,6 +195,7 @@ final class DictationController: ObservableObject {
         }
         self.mode = mode
         context = AppContext.current()
+        if Prefs.cleanupProvider == .local { OllamaCleanup.warmUp(model: Prefs.ollamaModel) }
         recordingStartedAt = Date()
         lastError = nil
         Log.app.notice("Recording (\(mode == .handsFree ? "hands-free" : "hold"))")
@@ -281,7 +282,8 @@ final class DictationController: ObservableObject {
         do {
             try await prepareTask?.value
             let heard = try await engine.transcribe(samples, vocabulary: personal.vocabularyWords)
-            let raw = TextRules.applyVocabulary(TranscriptPostProcessor.basic(heard), personal.vocabulary)
+            var raw = TextRules.applyVocabulary(TranscriptPostProcessor.basic(heard), personal.vocabulary)
+            if Prefs.removeFillers { raw = TextRules.removeFillers(raw) }
             guard !TranscriptPostProcessor.isLikelyHallucination(raw) else {
                 lastError = "Didn't catch any words"
                 indicator.flash("Didn't catch that")
@@ -293,20 +295,11 @@ final class DictationController: ObservableObject {
             if let snippet = TextRules.matchSnippet(raw, personal.snippets) {
                 finalText = snippet.expansion
             } else {
-                if Prefs.cleanupEnabled, let key = Keychain.apiKey {
-                    phase = .polishing
-                    indicator.show(.polishing)
-                    onStateChange?()
-                    do {
-                        let ctx = CleanupService.Context(appName: context.appName, category: context.category,
-                                                         tone: tone, vocabulary: personal.vocabularyWords)
-                        finalText = TextRules.applyVocabulary(
-                            try await CleanupService.clean(raw, apiKey: key, context: ctx), personal.vocabulary)
-                        cleaned = true
-                    } catch {
-                        Log.cleanup.error("Cleanup failed, using raw transcript: \(error.localizedDescription)")
-                        lastError = "Cleanup skipped: \(error.localizedDescription)"
-                    }
+                let ctx = CleanupService.Context(appName: context.appName, category: context.category,
+                                                 tone: tone, vocabulary: personal.vocabularyWords)
+                if let polished = await polish(raw, context: ctx) {
+                    finalText = TextRules.applyVocabulary(polished, personal.vocabulary)
+                    cleaned = true
                 }
                 finalText = TextRules.applyTone(finalText, tone, keepCapitalized: Set(personal.vocabularyWords))
             }
@@ -322,6 +315,32 @@ final class DictationController: ObservableObject {
             Log.app.error("Dictation failed: \(error.localizedDescription)")
             lastError = error.localizedDescription
             indicator.flash(modelStatus == .ready ? "Transcription failed" : "Speech model isn't ready")
+        }
+    }
+
+    /// Runs the optional AI cleanup with the chosen provider. Returns nil (keep the transcript)
+    /// when cleanup is off or fails; the reason is shown in the menu.
+    private func polish(_ text: String, context: CleanupService.Context) async -> String? {
+        let provider = Prefs.cleanupProvider
+        let claudeKey = Keychain.apiKey
+        guard provider == .local || (provider == .claude && claudeKey != nil) else { return nil }
+        phase = .polishing
+        indicator.show(.polishing)
+        onStateChange?()
+        do {
+            switch provider {
+            case .local: return try await OllamaCleanup.clean(text, model: Prefs.ollamaModel, context: context)
+            case .claude: return try await CleanupService.clean(text, apiKey: claudeKey!, context: context)
+            case .off: return nil
+            }
+        } catch OllamaCleanup.OllamaError.notRunning {
+            // Not installed/running: dictation still works; Settings › Cleanup explains how to set it up.
+            Log.cleanup.notice("Ollama not running; skipping local cleanup")
+            return nil
+        } catch {
+            Log.cleanup.error("Cleanup failed, using transcript: \(error.localizedDescription)")
+            lastError = "Cleanup skipped: \(error.localizedDescription)"
+            return nil
         }
     }
 

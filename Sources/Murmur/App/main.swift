@@ -31,6 +31,28 @@ if let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count {
     RunLoop.main.run()
 }
 
+// `Murmur --cleanup-local "um some text" [--ollama-model qwen2.5:3b]` runs the filler remover and
+// the local (Ollama) cleanup and prints the result with timing.
+if let i = args.firstIndex(of: "--cleanup-local"), i + 1 < args.count {
+    let text = args[i + 1]
+    let model = args.firstIndex(of: "--ollama-model").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        ?? OllamaCleanup.defaultModel
+    Task {
+        do {
+            let stripped = TextRules.removeFillers(text)
+            let started = Date()
+            let out = try await OllamaCleanup.clean(stripped, model: model, context: .init(tone: .formal))
+            FileHandle.standardError.write("fillers removed: \(stripped)\n\(model) took \(String(format: "%.2f", Date().timeIntervalSince(started)))s\n".data(using: .utf8)!)
+            print(out)
+            exit(0)
+        } catch {
+            FileHandle.standardError.write("Error: \(error.localizedDescription)\n".data(using: .utf8)!)
+            exit(1)
+        }
+    }
+    RunLoop.main.run()
+}
+
 // `Murmur --cleanup "um some text"` runs the Claude cleanup pass on text and prints the result.
 // Uses $ANTHROPIC_API_KEY if set, otherwise the key saved in Murmur's Keychain item.
 if let i = args.firstIndex(of: "--cleanup"), i + 1 < args.count {

@@ -71,6 +71,71 @@ enum TextRules {
         return result
     }
 
+    // MARK: Filler sounds
+
+    private static let fillerSounds = #"(?:u+[hm]+|e+r+m*|a+h+|h+m+|m+h*m+|hurm|uhm)"#
+    /// Short words people stutter on. Repeats of other words ("very very", "had had") are kept.
+    private static let stutterWords: Set<String> = [
+        "the", "a", "an", "i", "to", "and", "of", "in", "it", "we", "you", "so", "but", "or",
+        "is", "are", "was", "my", "for", "on", "at", "with", "this", "if", "be", "can", "will",
+    ]
+
+    /// Removes filler *sounds* (um, uh, er, hmm) and stuttered repeats ("the, the report").
+    /// Deliberately leaves words that are only sometimes fillers ("like", "you know", "I mean");
+    /// telling those apart needs a language model, which the cleanup step provides.
+    static func removeFillers(_ text: String) -> String {
+        var t = text
+        // A filler plus the comma/ellipsis around it: "Um, so" / "could, uh, meet" / "check, er,".
+        let filler = "(?<![\\p{L}\\p{N}'’])" + fillerSounds + "(?![\\p{L}\\p{N}'’])"
+        t = t.replacingOccurrences(of: ",?\\s*" + filler + "\\s*(?:,|\\.\\.\\.|…)?", with: ",",
+                                   options: [.regularExpression, .caseInsensitive])
+        // Stutters: "the, the" / "I I" → one copy.
+        if let regex = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])([\\p{L}]+)(?:,?\\s+\\1)+(?![\\p{L}\\p{N}])",
+                                                options: [.caseInsensitive]) {
+            let ns = t as NSString
+            var out = ""
+            var last = 0
+            for m in regex.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+                let word = ns.substring(with: m.range(at: 1))
+                guard stutterWords.contains(word.lowercased()) else { continue }
+                out += ns.substring(with: NSRange(location: last, length: m.range.location - last)) + word
+                last = m.range.location + m.range.length
+            }
+            t = out + ns.substring(from: last)
+        }
+        // Tidy the punctuation left behind.
+        let tidy: [(String, String)] = [
+            (#"(,\s*)+,"#, ","),                 // ", ,"
+            (#"^[\s,]+"#, ""),                   // leading commas
+            (#"([.!?])\s*,"#, "$1"),             // "sentence., next"
+            (#",\s*([.!?])"#, "$1"),             // "word, ."
+            (#",(?=\S)"#, ", "),                  // ",word"
+            (#"\s+([,.!?])"#, "$1"),             // "word ,"
+            (#"[\s,]+$"#, ""),                   // trailing commas
+            (#"\s{2,}"#, " "),
+        ]
+        for (pattern, template) in tidy {
+            t = t.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
+        }
+        return capitalizeSentenceStarts(t.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Capitalizes the first letter of the text and after . ! ? (used after removing a leading filler).
+    private static func capitalizeSentenceStarts(_ text: String) -> String {
+        var out = ""
+        var capitalizeNext = true
+        for ch in text {
+            if capitalizeNext && ch.isLetter {
+                out += ch.uppercased()
+                capitalizeNext = false
+            } else {
+                out.append(ch)
+                if ".!?".contains(ch) { capitalizeNext = true } else if !ch.isWhitespace { capitalizeNext = false }
+            }
+        }
+        return out
+    }
+
     // MARK: Snippets
 
     static func normalized(_ text: String) -> String {

@@ -87,3 +87,71 @@ final class TextRulesTests: XCTestCase {
         }
     }
 }
+
+final class FillerTests: XCTestCase {
+    func check(_ input: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(TextRules.removeFillers(input), expected, file: file, line: line)
+    }
+
+    func testRemovesFillerSounds() {
+        check("Um, so, uh, I was thinking we could, um, meet on Tuesday.", "So, I was thinking we could, meet on Tuesday.")
+        check("I think we should, uh, you know, push it to, like, next week.", "I think we should, you know, push it to, like, next week.")
+        check("Hmm, let me check, er, I'll get back to you.", "Let me check, I'll get back to you.")
+        check("HURM let me check.", "Let me check.")
+        check("It's fine. Uh, see you then.", "It's fine. See you then.")
+    }
+
+    func testRemovesStutters() {
+        check("Can you send me the, the report?", "Can you send me the report?")
+        check("I I think so.", "I think so.")
+    }
+
+    func testKeepsRealWords() {
+        check("That's very very good, and he had had enough.", "That's very very good, and he had had enough.")
+        check("The umbrella is in the hummus aisle.", "The umbrella is in the hummus aisle.")
+        check("Erm is not a word but Emma is.", "Is not a word but Emma is.")
+        check("Say ahh", "Say")
+        check("Hello hello hello", "Hello hello hello")
+    }
+}
+
+final class OllamaSanitizeTests: XCTestCase {
+    func testStripsWrappers() throws {
+        XCTAssertEqual(try OllamaCleanup.sanitize("Here's the cleaned text: \"See you at 4.\"", original: "see you at 3 no at 4"), "See you at 4.")
+        XCTAssertEqual(try OllamaCleanup.sanitize("<transcript>Hi there.</transcript>", original: "hi there"), "Hi there.")
+    }
+
+    func testRejectsAnswersInsteadOfEdits() {
+        let question = "what is the capital of France"
+        let answer = "The capital of France is Paris. It is known for the Eiffel Tower, the Louvre, and its cafés and long history."
+        XCTAssertThrowsError(try OllamaCleanup.sanitize(answer, original: question))
+    }
+}
+
+final class OllamaRewordGuardTests: XCTestCase {
+    func testRejectsInventedContent() {
+        let said = "I want to see I want to check like if the software is working fine as is"
+        let reworded = "I'm concerned that it may be removing unnecessary data from the software entirely."
+        XCTAssertThrowsError(try OllamaCleanup.sanitize(reworded, original: said))
+    }
+
+    func testAcceptsDeletionsAndPunctuation() throws {
+        let said = "okay so how does the sync work like how does it decide which version wins"
+        let tidy = "Okay, how does the sync work? How does it decide which version wins?"
+        XCTAssertEqual(try OllamaCleanup.sanitize(tidy, original: said), tidy)
+    }
+}
+
+final class OllamaNameGuardTests: XCTestCase {
+    func testRejectsSwappedProductName() {
+        XCTAssertThrowsError(try OllamaCleanup.sanitize(
+            "And what if we switch to open source models such as OpenAI or something like that?",
+            original: "and what if we switch to open source models such as open code or something like that"))
+    }
+
+    func testAllowsJoinedAndCapitalizedSpokenNames() throws {
+        let out = "What if we use OpenCode with Whisper Flow and Ollama?"
+        XCTAssertEqual(try OllamaCleanup.sanitize(out, original: "what if we use open code with whisper flow and ollama",
+                                                  allowedWords: []), out)
+    }
+}

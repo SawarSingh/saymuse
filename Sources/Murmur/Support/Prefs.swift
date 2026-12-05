@@ -4,7 +4,10 @@ import Foundation
 enum PrefKey {
     static let hotkey = "hotkey"
     static let model = "model"
-    static let cleanupEnabled = "cleanupEnabled"
+    static let cleanupEnabled = "cleanupEnabled"   // legacy (before providers)
+    static let cleanupProvider = "cleanupProvider"
+    static let ollamaModel = "ollamaModel"
+    static let removeFillers = "removeFillers"
     static let playSounds = "playSounds"
     static let trailingSpace = "trailingSpace"
     static let onboardingComplete = "onboardingComplete"
@@ -22,6 +25,9 @@ enum Prefs {
             PrefKey.hotkey: HotkeyChoice.fn.rawValue,
             PrefKey.model: WhisperModelOption.defaultID,
             PrefKey.cleanupEnabled: true,
+            PrefKey.cleanupProvider: CleanupProvider.local.rawValue,
+            PrefKey.ollamaModel: OllamaCleanup.defaultModel,
+            PrefKey.removeFillers: true,
             PrefKey.playSounds: true,
             PrefKey.trailingSpace: true,
             PrefKey.onboardingComplete: false,
@@ -32,7 +38,19 @@ enum Prefs {
 
     static var hotkey: HotkeyChoice { HotkeyChoice(rawValue: d.string(forKey: PrefKey.hotkey) ?? "") ?? .fn }
     static var model: String { d.string(forKey: PrefKey.model) ?? WhisperModelOption.defaultID }
-    static var cleanupEnabled: Bool { d.bool(forKey: PrefKey.cleanupEnabled) }
+    static var cleanupProvider: CleanupProvider {
+        CleanupProvider(rawValue: d.string(forKey: PrefKey.cleanupProvider) ?? "") ?? .local
+    }
+    static var ollamaModel: String { d.string(forKey: PrefKey.ollamaModel) ?? OllamaCleanup.defaultModel }
+    static var removeFillers: Bool { d.bool(forKey: PrefKey.removeFillers) }
+
+    /// Users who saved a Claude key before providers existed keep using Claude.
+    static func migrate() {
+        if d.object(forKey: PrefKey.cleanupProvider) == nil, Keychain.hasAPIKey {
+            d.set(d.bool(forKey: PrefKey.cleanupEnabled) ? CleanupProvider.claude.rawValue : CleanupProvider.off.rawValue,
+                  forKey: PrefKey.cleanupProvider)
+        }
+    }
     static var playSounds: Bool { d.bool(forKey: PrefKey.playSounds) }
     static var trailingSpace: Bool { d.bool(forKey: PrefKey.trailingSpace) }
     static var doubleTapHandsFree: Bool { d.bool(forKey: PrefKey.doubleTapHandsFree) }

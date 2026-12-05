@@ -154,58 +154,179 @@ struct ModelStatusRow: View {
 // MARK: Cleanup
 
 private struct CleanupSettings: View {
-    @AppStorage(PrefKey.cleanupEnabled) private var cleanupEnabled = true
+    @AppStorage(PrefKey.cleanupProvider) private var provider = CleanupProvider.local.rawValue
+    @AppStorage(PrefKey.removeFillers) private var removeFillers = true
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Remove filler sounds (um, uh, er, hmm) and stutters", isOn: $removeFillers)
+            } header: { Text("Always on, no AI") } footer: {
+                Text("Instant and offline. Words that are only sometimes fillers (“like”, “you know”, “I mean”), false starts and punctuation need the AI cleanup below.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker("Polish transcripts with", selection: $provider) {
+                    ForEach(CleanupProvider.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.radioGroup)
+                Text("Removes filler words and false starts, keeps only your corrections (“at 3, no, at 4” → “at 4”), fixes punctuation, and follows your dictionary and per-app style.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } header: { Text("AI cleanup") }
+
+            switch CleanupProvider(rawValue: provider) ?? .local {
+            case .local: LocalCleanupSection()
+            case .claude: ClaudeCleanupSection()
+            case .off: EmptyView()
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct LocalCleanupSection: View {
+    @AppStorage(PrefKey.ollamaModel) private var model = OllamaCleanup.defaultModel
+    @State private var installed: [String]?
+    @State private var checked = false
+    @State private var pulling: String?
+    @State private var pullProgress: Double = -1
+    @State private var message: String?
+    @State private var testing = false
+
+    var body: some View {
+        Section {
+            if !checked {
+                ProgressView().controlSize(.small)
+            } else if let installed {
+                Label("Ollama is running", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                ForEach(OllamaCleanup.recommended) { option in
+                    HStack {
+                        Image(systemName: model == option.id ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(model == option.id ? Brand.lilac : .secondary)
+                        VStack(alignment: .leading) {
+                            Text("\(option.name) · \(option.size)")
+                            Text(option.note).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if OllamaCleanup.isInstalled(option.id, in: installed) {
+                            Text("Downloaded").font(.caption).foregroundStyle(.secondary)
+                        } else if pulling == option.id {
+                            if pullProgress >= 0 { ProgressView(value: pullProgress).frame(width: 90) } else { ProgressView().controlSize(.small) }
+                        } else {
+                            Button("Download") { pull(option.id) }.disabled(pulling != nil)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { model = option.id }
+                }
+                HStack {
+                    Spacer()
+                    Button("Test") { test() }
+                        .disabled(testing || !OllamaCleanup.isInstalled(model, in: installed))
+                }
+            } else {
+                Label("Ollama isn't running", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Text("Ollama is a free app that runs open-source AI models on your Mac. Install it from ollama.com (or `brew install ollama`), open it, then come back here to download a model.")
+                    .font(.callout).foregroundStyle(.secondary)
+                HStack {
+                    Link("Get Ollama", destination: URL(string: "https://ollama.com/download")!)
+                    Spacer()
+                    Button("Check Again") { Task { await refresh() } }
+                }
+            }
+            if testing { ProgressView().controlSize(.small) }
+            if let message { Text(message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
+        } header: { Text("Local model") } footer: {
+            Text("Runs entirely on this Mac: free, offline, and your words never leave the computer. Smaller models are faster; larger ones handle messy speech better.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .task { await refresh() }
+    }
+
+    private func refresh() async {
+        installed = await OllamaCleanup.installedModels()
+        checked = true
+    }
+
+    private func pull(_ id: String) {
+        pulling = id
+        pullProgress = -1
+        message = nil
+        Task {
+            do {
+                try await OllamaCleanup.pull(model: id) { p, _ in
+                    Task { @MainActor in pullProgress = p }
+                }
+                model = id
+            } catch {
+                message = error.localizedDescription
+            }
+            pulling = nil
+            await refresh()
+        }
+    }
+
+    private func test() {
+        testing = true
+        message = nil
+        Task {
+            let sample = "so um I was like thinking we could, you know, meet at 3, no wait, at 4 tomorrow"
+            let started = Date()
+            do {
+                let out = try await OllamaCleanup.clean(sample, model: model, context: .init(tone: .formal))
+                message = "“\(out)” (\(String(format: "%.1f", Date().timeIntervalSince(started)))s)"
+            } catch {
+                message = error.localizedDescription
+            }
+            testing = false
+        }
+    }
+}
+
+private struct ClaudeCleanupSection: View {
     @State private var keyField = ""
     @State private var hasKey = Keychain.hasAPIKey
     @State private var testState: String?
     @State private var testing = false
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Polish transcripts with Claude", isOn: $cleanupEnabled)
-                Text("Removes filler words (um, uh, like), false starts and repeats, fixes punctuation, and applies simple formatting such as lists and new lines. Without a key, Murmur types the raw on-device transcript.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-
-            Section {
-                if hasKey {
-                    HStack {
-                        Label("API key saved in your Keychain", systemImage: "key.fill")
-                        Spacer()
-                        Button("Test") { test() }.disabled(testing)
-                        Button("Remove", role: .destructive) {
-                            Keychain.deleteAPIKey()
-                            hasKey = false
-                            testState = nil
-                        }
-                    }
-                } else {
-                    SecureField("sk-ant-…", text: $keyField)
-                    HStack {
-                        Link("Get a key at console.anthropic.com", destination: URL(string: "https://console.anthropic.com/settings/keys")!)
-                            .font(.caption)
-                        Spacer()
-                        Button("Save Key") {
-                            if Keychain.setAPIKey(keyField) {
-                                keyField = ""
-                                hasKey = true
-                                test()
-                            } else {
-                                testState = "Couldn't save to the Keychain."
-                            }
-                        }
-                        .disabled(keyField.trimmingCharacters(in: .whitespaces).isEmpty)
+        Section {
+            if hasKey {
+                HStack {
+                    Label("API key saved in your Keychain", systemImage: "key.fill")
+                    Spacer()
+                    Button("Test") { test() }.disabled(testing)
+                    Button("Remove", role: .destructive) {
+                        Keychain.deleteAPIKey()
+                        hasKey = false
+                        testState = nil
                     }
                 }
-                if testing { ProgressView().controlSize(.small) }
-                if let testState { Text(testState).font(.caption).foregroundStyle(.secondary) }
-            } header: { Text("Anthropic API key") } footer: {
-                Text("The key is stored only in the macOS Keychain. When cleanup is on, the text of each transcript (never audio) is sent to the Claude API (\(CleanupService.model)).")
-                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                SecureField("sk-ant-…", text: $keyField)
+                HStack {
+                    Link("Get a key at console.anthropic.com", destination: URL(string: "https://console.anthropic.com/settings/keys")!)
+                        .font(.caption)
+                    Spacer()
+                    Button("Save Key") {
+                        if Keychain.setAPIKey(keyField) {
+                            keyField = ""
+                            hasKey = true
+                            test()
+                        } else {
+                            testState = "Couldn't save to the Keychain."
+                        }
+                    }
+                    .disabled(keyField.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
+            if testing { ProgressView().controlSize(.small) }
+            if let testState { Text(testState).font(.caption).foregroundStyle(.secondary) }
+        } header: { Text("Anthropic API key") } footer: {
+            Text("Stored only in the macOS Keychain. The text of each transcript (never audio) is sent to the Claude API (\(CleanupService.model)). The API is billed per use by Anthropic, separately from Claude Pro/Max subscriptions.")
+                .font(.caption).foregroundStyle(.secondary)
         }
-        .formStyle(.grouped)
     }
 
     private func test() {
