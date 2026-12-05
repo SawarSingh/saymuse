@@ -154,7 +154,8 @@ final class DictationController: ObservableObject {
         if held < Self.tapMaxDuration {
             // A quick tap isn't a dictation, but it may be the first half of a double-tap.
             lastQuickTapAt = Date()
-            cancelRecording()
+            // Keep the pill up through the double-tap window so a double-tap doesn't flicker.
+            cancelRecording(hideIndicatorAfter: Prefs.doubleTapHandsFree ? Self.doubleTapWindow : 0)
         } else {
             finishRecording()
         }
@@ -228,13 +229,13 @@ final class DictationController: ObservableObject {
         return Permissions.shared.microphone == .authorized
     }
 
-    private func cancelRecording() {
+    private func cancelRecording(hideIndicatorAfter delay: TimeInterval = 0) {
         guard phase == .recording else { return }
         _ = recorder.stop()
         soundWork?.cancel()
         maxDurationTimer?.invalidate()
         phase = .idle
-        indicator.hide()
+        if delay > 0 { indicator.hide(after: delay) } else { indicator.hide() }
         onStateChange?()
     }
 

@@ -26,33 +26,53 @@ final class IndicatorController {
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
+    /// True when the pill is actually on screen and opaque (used by the self-test).
+    var isOnScreen: Bool { (panel?.isVisible ?? false) && (panel?.alphaValue ?? 0) > 0.9 }
+
+    /// Bumped on every show/hide so a fade-out that finishes late can't remove a pill
+    /// that has been shown again in the meantime (e.g. the second tap of a double-tap).
+    private var generation = 0
+
     func show(_ mode: IndicatorModel.Mode) {
         hideWork?.cancel()
+        hideWork = nil
+        generation += 1
         model.mode = mode
         let panel = ensurePanel()
-        position(panel)
         if !panel.isVisible {
+            position(panel)
             panel.alphaValue = 0
-            panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
         }
+        panel.orderFrontRegardless()
+        // Always animate to fully opaque: also reverses a fade-out that's still in progress.
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
     }
 
     func hide() {
         hideWork?.cancel()
+        hideWork = nil
         guard let panel, panel.isVisible else { return }
+        generation += 1
+        let hideGeneration = generation
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.15; panel.animator().alphaValue = 0 }) {
-            Task { @MainActor in
-                if panel.alphaValue == 0 { panel.orderOut(nil) }
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == hideGeneration else { return }
+                panel.orderOut(nil)
             }
         }
     }
 
-    func flash(_ message: String) {
-        show(.message(message))
+    /// Hides after a short delay unless something shows the pill again first.
+    func hide(after delay: TimeInterval) {
+        hideWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    func flash(_ message: String) {
+        show(.message(message))
+        hide(after: 1.6)
     }
 
     private func ensurePanel() -> NSPanel {

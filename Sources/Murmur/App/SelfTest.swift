@@ -47,9 +47,13 @@ enum SelfTest {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 handsFreeObserved = controller.mode == .handsFree && controller.phase == .recording
+                indicatorVisible = controller.indicator.isOnScreen
             }
         } else {
             controller.simulatePress()
+            DispatchQueue.main.asyncAfter(deadline: .now() + min(1.0, seconds / 2)) {
+                indicatorVisible = controller.indicator.isOnScreen
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 controller.simulateRelease()
                 waitForResult(before: before, deadline: Date().addingTimeInterval(60))
@@ -58,6 +62,7 @@ enum SelfTest {
     }
 
     private static var handsFreeObserved: Bool?
+    private static var indicatorVisible: Bool?
 
     private static func waitForResult(before: UUID?, deadline: Date) {
         let controller = DictationController.shared
@@ -120,6 +125,8 @@ enum SelfTest {
         }
         if let error { result["error"] = error }
         if let handsFreeObserved { result["handsFreeObserved"] = handsFreeObserved }
+        if let indicatorVisible { result["indicatorVisibleWhileListening"] = indicatorVisible }
+        indicatorVisible = nil
         if let learnedWords { result["learnedWords"] = learnedWords }
         handsFreeObserved = nil
         learnedWords = nil
