@@ -1,0 +1,58 @@
+import AppKit
+
+// `Murmur --transcribe <audio file> [--model base.en]` transcribes a file and exits.
+// Handy for checking the speech model from the command line without the UI.
+let args = CommandLine.arguments
+if let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count {
+    let file = URL(fileURLWithPath: args[i + 1])
+    let model = args.firstIndex(of: "--model").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        ?? WhisperModelOption.defaultID
+    Task {
+        do {
+            let engine = WhisperKitEngine(variant: model)
+            let started = Date()
+            try await engine.prepare { event in
+                if case .downloading(let p) = event { FileHandle.standardError.write("\rDownloading \(model): \(Int(p * 100))%".data(using: .utf8)!) }
+            }
+            FileHandle.standardError.write("\nModel ready in \(String(format: "%.1f", Date().timeIntervalSince(started)))s\n".data(using: .utf8)!)
+            let samples = try AudioFileLoader.load(file)
+            let t0 = Date()
+            let text = TranscriptPostProcessor.basic(try await engine.transcribe(samples))
+            FileHandle.standardError.write("Transcribed \(String(format: "%.1f", Double(samples.count) / 16000))s of audio in \(String(format: "%.2f", Date().timeIntervalSince(t0)))s\n".data(using: .utf8)!)
+            print(text)
+            exit(0)
+        } catch {
+            FileHandle.standardError.write("Error: \(error.localizedDescription)\n".data(using: .utf8)!)
+            exit(1)
+        }
+    }
+    RunLoop.main.run()
+}
+
+// `Murmur --cleanup "um some text"` runs the Claude cleanup pass on text and prints the result.
+// Uses $ANTHROPIC_API_KEY if set, otherwise the key saved in Murmur's Keychain item.
+if let i = args.firstIndex(of: "--cleanup"), i + 1 < args.count {
+    let text = args[i + 1]
+    guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? Keychain.apiKey else {
+        FileHandle.standardError.write("No API key: set ANTHROPIC_API_KEY or save one in Murmur › Settings › Cleanup.\n".data(using: .utf8)!)
+        exit(1)
+    }
+    Task {
+        do {
+            print(try await CleanupService.clean(text, apiKey: key))
+            exit(0)
+        } catch {
+            FileHandle.standardError.write("Error: \(error.localizedDescription)\n".data(using: .utf8)!)
+            exit(1)
+        }
+    }
+    RunLoop.main.run()
+}
+
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    withExtendedLifetime(delegate) { app.run() }
+}

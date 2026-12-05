@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Developer end-to-end check. Focus a text field in any app first (or pass --textedit).
+#   scripts/selftest.sh [--textedit] [--file audio.wav] [--say "text to speak"] [--hold seconds]
+# --file feeds an audio file instead of the mic; --say speaks through the speakers so the real
+# microphone path is exercised. Needs: Murmur running with Microphone + Accessibility granted.
+set -euo pipefail
+HOLD=4; FILE=""; SAY=""; TEXTEDIT=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --hold) HOLD="$2"; shift 2 ;;
+    --file) FILE="$2"; shift 2 ;;
+    --say) SAY="$2"; shift 2 ;;
+    --textedit) TEXTEDIT=1; shift ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+DOMAIN=dev.murmur.Murmur
+RESULT="$HOME/Library/Application Support/Murmur/selftest.json"
+
+if [[ -n "$FILE" ]]; then defaults write $DOMAIN debugAudioFile "$(cd "$(dirname "$FILE")" && pwd)/$(basename "$FILE")"
+else defaults delete $DOMAIN debugAudioFile 2>/dev/null || true; fi
+if [[ "$(defaults read $DOMAIN debugHooks 2>/dev/null || echo 0)" != 1 ]]; then
+  defaults write $DOMAIN debugHooks -bool YES
+  pkill -x Murmur 2>/dev/null || true; sleep 1
+fi
+pgrep -x Murmur >/dev/null || { open -a Murmur; sleep 3; }
+
+if [[ $TEXTEDIT == 1 ]]; then
+  DOC="${TMPDIR:-/tmp}/murmur-selftest-$$.txt"; : > "$DOC"
+  open -a TextEdit "$DOC"; sleep 2
+fi
+
+rm -f "$RESULT"
+swift - "$HOLD" <<'SWIFT'
+import Foundation
+DistributedNotificationCenter.default().postNotificationName(.init("dev.murmur.selftest"), object: CommandLine.arguments[1], userInfo: nil, deliverImmediately: true)
+SWIFT
+[[ -n "$SAY" ]] && { sleep 0.6; say "$SAY"; }
+for _ in $(seq 1 120); do [[ -f "$RESULT" ]] && break; sleep 0.5; done
+defaults delete $DOMAIN debugAudioFile 2>/dev/null || true
+cat "$RESULT" 2>/dev/null || { echo "no result (is Murmur running with permissions granted?)" >&2; exit 1; }

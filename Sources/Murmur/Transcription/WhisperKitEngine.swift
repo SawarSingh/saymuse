@@ -1,0 +1,84 @@
+import Foundation
+import WhisperKit
+
+/// On-device transcription with WhisperKit (Core ML Whisper models from Hugging Face).
+/// The model downloads to ~/Library/Application Support/Murmur/Models on first use, then works offline.
+final actor WhisperKitEngine: TranscriptionEngine {
+    nonisolated let variant: String
+    nonisolated var displayName: String { WhisperModelOption.named(variant).name }
+
+    private var kit: WhisperKit?
+    private static let repo = "argmaxinc/whisperkit-coreml"
+
+    init(variant: String) {
+        self.variant = variant
+    }
+
+    /// Folder of an already-downloaded model, if any (lets launches work offline).
+    nonisolated static func localFolder(for variant: String) -> URL? {
+        let root = AppPaths.models.appendingPathComponent("models/\(repo)", isDirectory: true)
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return nil }
+        let match = names.first { $0 == "openai_whisper-\(variant)" } ?? names.first { $0.hasSuffix("-\(variant)") }
+        guard let match else { return nil }
+        let folder = root.appendingPathComponent(match, isDirectory: true)
+        let needed = ["AudioEncoder.mlmodelc", "TextDecoder.mlmodelc", "MelSpectrogram.mlmodelc"]
+        let complete = needed.allSatisfy { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
+        return complete ? folder : nil
+    }
+
+    nonisolated static func isDownloaded(_ variant: String) -> Bool { localFolder(for: variant) != nil }
+
+    func prepare(onEvent: @escaping @Sendable (PrepareEvent) -> Void) async throws {
+        if kit != nil { return }
+
+        let folder: URL
+        if let local = Self.localFolder(for: variant) {
+            folder = local
+        } else {
+            Log.model.info("Downloading Whisper model \(self.variant)")
+            onEvent(.downloading(0))
+            folder = try await WhisperKit.download(
+                variant: variant,
+                downloadBase: AppPaths.models,
+                from: Self.repo,
+                progressCallback: { progress in onEvent(.downloading(progress.fractionCompleted)) }
+            )
+        }
+
+        onEvent(.loading)
+        Log.model.info("Loading Whisper model from \(folder.path)")
+        let config = WhisperKitConfig(
+            model: variant,
+            downloadBase: AppPaths.models,
+            modelRepo: Self.repo,
+            modelFolder: folder.path,
+            verbose: false,
+            logLevel: .error,
+            prewarm: true,
+            load: true,
+            download: false
+        )
+        kit = try await WhisperKit(config)
+        Log.model.notice("Whisper model \(self.variant) ready")
+    }
+
+    func transcribe(_ samples: [Float]) async throws -> String {
+        guard let kit else { throw EngineError.notReady }
+        let options = DecodingOptions(
+            task: .transcribe,
+            language: "en",
+            temperature: 0,
+            usePrefillPrompt: true,
+            skipSpecialTokens: true,
+            withoutTimestamps: true,
+            chunkingStrategy: .vad
+        )
+        let results = try await kit.transcribe(audioArray: samples, decodeOptions: options)
+        return results.map(\.text).joined(separator: " ")
+    }
+
+    enum EngineError: LocalizedError {
+        case notReady
+        var errorDescription: String? { "The speech model isn't loaded yet." }
+    }
+}

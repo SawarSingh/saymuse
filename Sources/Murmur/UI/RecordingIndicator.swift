@@ -1,0 +1,158 @@
+import AppKit
+import SwiftUI
+
+final class IndicatorModel: ObservableObject {
+    enum Mode: Equatable { case listening, transcribing, polishing, message(String) }
+
+    static let barCount = 16
+    @Published var mode: Mode = .listening
+    @Published var levels: [CGFloat] = Array(repeating: 0, count: barCount)
+
+    func push(_ level: Float) {
+        levels.removeFirst()
+        levels.append(CGFloat(level))
+    }
+
+    func resetLevels() { levels = Array(repeating: 0, count: Self.barCount) }
+}
+
+/// A small floating pill near the bottom of the screen. It never takes focus or mouse clicks,
+/// so the app you're dictating into stays active.
+@MainActor
+final class IndicatorController {
+    let model = IndicatorModel()
+    private var panel: NSPanel?
+    private var hideWork: DispatchWorkItem?
+
+    func show(_ mode: IndicatorModel.Mode) {
+        hideWork?.cancel()
+        model.mode = mode
+        let panel = ensurePanel()
+        position(panel)
+        if !panel.isVisible {
+            panel.alphaValue = 0
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
+        }
+    }
+
+    func hide() {
+        hideWork?.cancel()
+        guard let panel, panel.isVisible else { return }
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.15; panel.animator().alphaValue = 0 }) {
+            Task { @MainActor in
+                if panel.alphaValue == 0 { panel.orderOut(nil) }
+            }
+        }
+    }
+
+    func flash(_ message: String) {
+        show(.message(message))
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
+    }
+
+    private func ensurePanel() -> NSPanel {
+        if let panel { return panel }
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 64),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isFloatingPanel = true
+        panel.level = .statusBar
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.contentView = NSHostingView(rootView: IndicatorView(model: model))
+        self.panel = panel
+        return panel
+    }
+
+    private func position(_ panel: NSPanel) {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        guard let visible = screen?.visibleFrame else { return }
+        let size = panel.frame.size
+        panel.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2, y: visible.minY + 18))
+    }
+}
+
+struct IndicatorView: View {
+    @ObservedObject var model: IndicatorModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            switch model.mode {
+            case .listening:
+                PulsingDot()
+                Waveform(levels: model.levels)
+            case .transcribing:
+                ThinkingDots()
+                label("Transcribing")
+            case .polishing:
+                Image(systemName: "wand.and.stars").foregroundStyle(Brand.gradient)
+                label("Polishing")
+            case .message(let text):
+                label(text)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 38)
+        .background(Capsule().fill(Brand.ink.opacity(0.94)))
+        .overlay(Capsule().strokeBorder(Brand.gradient.opacity(0.55), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeOut(duration: 0.15), value: model.mode)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.system(size: 12.5, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.9))
+    }
+}
+
+private struct Waveform: View {
+    let levels: [CGFloat]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 3) {
+            ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
+                Capsule()
+                    .fill(Brand.gradient)
+                    .frame(width: 3, height: 4 + level * 20)
+            }
+        }
+        .frame(height: 24)
+        .animation(.easeOut(duration: 0.08), value: levels)
+    }
+}
+
+private struct PulsingDot: View {
+    @State private var on = false
+    var body: some View {
+        Circle()
+            .fill(Brand.coral)
+            .frame(width: 8, height: 8)
+            .scaleEffect(on ? 1.0 : 0.65)
+            .opacity(on ? 1 : 0.6)
+            .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: on)
+            .onAppear { on = true }
+    }
+}
+
+private struct ThinkingDots: View {
+    var body: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 4) {
+                ForEach(0..<3) { i in
+                    Circle()
+                        .fill(Brand.gradient)
+                        .frame(width: 6, height: 6)
+                        .opacity(0.35 + 0.65 * max(0, sin(t * 5 - Double(i) * 0.8)))
+                }
+            }
+        }
+    }
+}

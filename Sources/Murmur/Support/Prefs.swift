@@ -1,0 +1,57 @@
+import Foundation
+
+/// UserDefaults keys. Views bind to these with `@AppStorage`; non-UI code reads them via `Prefs`.
+enum PrefKey {
+    static let hotkey = "hotkey"
+    static let model = "model"
+    static let cleanupEnabled = "cleanupEnabled"
+    static let playSounds = "playSounds"
+    static let trailingSpace = "trailingSpace"
+    static let onboardingComplete = "onboardingComplete"
+    /// Developer hook: when set to an audio file path, a dictation uses that file instead of the mic.
+    static let debugAudioFile = "debugAudioFile"
+}
+
+enum Prefs {
+    private static var d: UserDefaults { .standard }
+
+    static func registerDefaults() {
+        d.register(defaults: [
+            PrefKey.hotkey: HotkeyChoice.fn.rawValue,
+            PrefKey.model: WhisperModelOption.defaultID,
+            PrefKey.cleanupEnabled: true,
+            PrefKey.playSounds: true,
+            PrefKey.trailingSpace: true,
+            PrefKey.onboardingComplete: false,
+        ])
+    }
+
+    static var hotkey: HotkeyChoice { HotkeyChoice(rawValue: d.string(forKey: PrefKey.hotkey) ?? "") ?? .fn }
+    static var model: String { d.string(forKey: PrefKey.model) ?? WhisperModelOption.defaultID }
+    static var cleanupEnabled: Bool { d.bool(forKey: PrefKey.cleanupEnabled) }
+    static var playSounds: Bool { d.bool(forKey: PrefKey.playSounds) }
+    static var trailingSpace: Bool { d.bool(forKey: PrefKey.trailingSpace) }
+    static var onboardingComplete: Bool {
+        get { d.bool(forKey: PrefKey.onboardingComplete) }
+        set { d.set(newValue, forKey: PrefKey.onboardingComplete) }
+    }
+    static var debugAudioFile: String? {
+        guard let p = d.string(forKey: PrefKey.debugAudioFile), !p.isEmpty else { return nil }
+        return p
+    }
+}
+
+enum AppPaths {
+    static var support: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Murmur", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+    static var models: URL {
+        let dir = support.appendingPathComponent("Models", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+    static var history: URL { support.appendingPathComponent("history.json") }
+}
