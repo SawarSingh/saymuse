@@ -9,7 +9,9 @@ protocol TranscriptionEngine: AnyObject, Sendable {
     var displayName: String { get }
     /// Download/load whatever the engine needs. Safe to call more than once.
     func prepare(onEvent: @escaping @Sendable (PrepareEvent) -> Void) async throws
-    func transcribe(_ samples: [Float]) async throws -> String
+    /// `vocabulary` lists names and terms the user wants spelled their way; engines may use it
+    /// to bias recognition (Whisper takes it as a prompt).
+    func transcribe(_ samples: [Float], vocabulary: [String]) async throws -> String
 }
 
 enum PrepareEvent: Sendable {

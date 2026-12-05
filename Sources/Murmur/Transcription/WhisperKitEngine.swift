@@ -62,9 +62,9 @@ final actor WhisperKitEngine: TranscriptionEngine {
         Log.model.notice("Whisper model \(self.variant) ready")
     }
 
-    func transcribe(_ samples: [Float]) async throws -> String {
+    func transcribe(_ samples: [Float], vocabulary: [String]) async throws -> String {
         guard let kit else { throw EngineError.notReady }
-        let options = DecodingOptions(
+        var options = DecodingOptions(
             task: .transcribe,
             language: "en",
             temperature: 0,
@@ -73,6 +73,12 @@ final actor WhisperKitEngine: TranscriptionEngine {
             withoutTimestamps: true,
             chunkingStrategy: .vad
         )
+        // Whisper treats prompt text as "what came before", which nudges it toward these spellings.
+        if !vocabulary.isEmpty, let tokenizer = kit.tokenizer {
+            let prompt = " " + vocabulary.prefix(60).joined(separator: ", ") + "."
+            let tokens = tokenizer.encode(text: prompt).filter { $0 < tokenizer.specialTokens.specialTokenBegin }
+            options.promptTokens = Array(tokens.prefix(180))
+        }
         let results = try await kit.transcribe(audioArray: samples, decodeOptions: options)
         return results.map(\.text).joined(separator: " ")
     }

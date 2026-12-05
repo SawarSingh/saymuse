@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # Developer end-to-end check. Focus a text field in any app first (or pass --textedit).
 #   scripts/selftest.sh [--textedit] [--file audio.wav] [--say "text to speak"] [--hold seconds]
+#                       [--handsfree] [--correct "heard=>corrected"]
+# --handsfree double-taps instead of holding; --correct edits the field afterwards and checks
+# that Murmur learned the fix.
 # --file feeds an audio file instead of the mic; --say speaks through the speakers so the real
 # microphone path is exercised. Needs: Murmur running with Microphone + Accessibility granted.
 set -euo pipefail
-HOLD=4; FILE=""; SAY=""; TEXTEDIT=0
+HOLD=4; FILE=""; SAY=""; TEXTEDIT=0; MODE=hold; CORRECT=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hold) HOLD="$2"; shift 2 ;;
     --file) FILE="$2"; shift 2 ;;
     --say) SAY="$2"; shift 2 ;;
     --textedit) TEXTEDIT=1; shift ;;
+    --handsfree) MODE=handsfree; shift ;;
+    --correct) CORRECT="$2"; shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -31,7 +36,7 @@ if [[ $TEXTEDIT == 1 ]]; then
 fi
 
 rm -f "$RESULT"
-swift - "$HOLD" <<'SWIFT'
+swift - "$HOLD|$MODE|$CORRECT" <<'SWIFT'
 import Foundation
 DistributedNotificationCenter.default().postNotificationName(.init("dev.murmur.selftest"), object: CommandLine.arguments[1], userInfo: nil, deliverImmediately: true)
 SWIFT

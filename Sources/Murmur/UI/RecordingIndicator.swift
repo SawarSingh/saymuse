@@ -7,6 +7,8 @@ final class IndicatorModel: ObservableObject {
     static let barCount = 16
     @Published var mode: Mode = .listening
     @Published var levels: [CGFloat] = Array(repeating: 0, count: barCount)
+    @Published var handsFree = false
+    @Published var hotkeyLabel = "fn"
 
     func push(_ level: Float) {
         levels.removeFirst()
@@ -55,7 +57,7 @@ final class IndicatorController {
 
     private func ensurePanel() -> NSPanel {
         if let panel { return panel }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 64),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 64),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.level = .statusBar
@@ -88,6 +90,12 @@ struct IndicatorView: View {
             case .listening:
                 PulsingDot()
                 Waveform(levels: model.levels)
+                if model.handsFree {
+                    Text("Hands-free · tap \(model.hotkeyLabel) to finish")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .fixedSize()
+                }
             case .transcribing:
                 ThinkingDots()
                 label("Transcribing")

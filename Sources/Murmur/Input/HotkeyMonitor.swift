@@ -45,13 +45,15 @@ enum HotkeyChoice: String, CaseIterable, Identifiable {
 }
 
 /// Watches modifier keys system-wide (needs Accessibility permission) and reports
-/// press / release of the configured push-to-talk key. Pressing any other key while
-/// holding it cancels – that was a keyboard shortcut, not a dictation.
+/// press / release of the configured push-to-talk key, plus any other key press (so the
+/// controller can cancel on shortcuts and Esc). Gestures (hold vs. double-tap) are decided
+/// by `DictationController`.
 final class HotkeyMonitor {
     var choice: HotkeyChoice = .fn { didSet { isDown = false } }
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
-    var onCancel: (() -> Void)?
+    /// Another key was pressed. `whileHeld` is true if the dictation key was down at the time.
+    var onKeyDown: ((_ keyCode: UInt16, _ whileHeld: Bool) -> Void)?
 
     private var monitors: [Any] = []
     private var isDown = false
@@ -88,10 +90,10 @@ final class HotkeyMonitor {
                 onRelease?()
             }
         case .keyDown:
-            if isDown {
-                isDown = false
-                onCancel?()
-            }
+            let wasHeld = isDown
+            // A shortcut using the dictation key: its eventual release shouldn't count as one.
+            if wasHeld { isDown = false }
+            onKeyDown?(event.keyCode, wasHeld)
         default:
             break
         }

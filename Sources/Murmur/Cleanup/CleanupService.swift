@@ -23,10 +23,21 @@ enum CleanupService {
     spoken punctuation ("comma", "question mark"), and numbered or bulleted lists when they enumerate items.
     - Keep the speaker's wording, tone, language and meaning. Don't add content, summarize, or make it more formal.
 
+    The message may also contain <context> (the app being typed into and the style to use) and \
+    <vocabulary> (names and terms the user wants spelled exactly that way). Follow the style, and \
+    use the vocabulary spellings when the transcript contains a word that sounds like one of them.
+
     Reply with only the cleaned text: no preamble, quotes, tags or commentary.
     """
 
-    static func clean(_ transcript: String, apiKey: String) async throws -> String {
+    struct Context {
+        var appName: String?
+        var category: AppCategory = .other
+        var tone: Tone = .formal
+        var vocabulary: [String] = []
+    }
+
+    static func clean(_ transcript: String, apiKey: String, context: Context = Context()) async throws -> String {
         var request = URLRequest(url: endpoint, timeoutInterval: 25)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -42,7 +53,7 @@ enum CleanupService {
             "fallbacks": "default",
             "system": systemPrompt,
             "messages": [
-                ["role": "user", "content": "<transcript>\n\(transcript)\n</transcript>"],
+                ["role": "user", "content": userMessage(transcript, context)],
             ],
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -65,6 +76,17 @@ enum CleanupService {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw CleanupError.empty }
         return text
+    }
+
+    private static func userMessage(_ transcript: String, _ context: Context) -> String {
+        var parts: [String] = []
+        let app = context.appName.map { "\($0) (\(context.category.title.lowercased()))" } ?? context.category.title
+        parts.append("<context>\nApp: \(app)\nStyle: \(context.tone.title). \(context.tone.promptGuidance)\n</context>")
+        if !context.vocabulary.isEmpty {
+            parts.append("<vocabulary>\n\(context.vocabulary.prefix(100).joined(separator: ", "))\n</vocabulary>")
+        }
+        parts.append("<transcript>\n\(transcript)\n</transcript>")
+        return parts.joined(separator: "\n\n")
     }
 
     enum CleanupError: LocalizedError {

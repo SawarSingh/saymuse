@@ -8,6 +8,8 @@ enum PrefKey {
     static let playSounds = "playSounds"
     static let trailingSpace = "trailingSpace"
     static let onboardingComplete = "onboardingComplete"
+    static let doubleTapHandsFree = "doubleTapHandsFree"
+    static let learnCorrections = "learnCorrections"
     /// Developer hook: when set to an audio file path, a dictation uses that file instead of the mic.
     static let debugAudioFile = "debugAudioFile"
 }
@@ -23,6 +25,8 @@ enum Prefs {
             PrefKey.playSounds: true,
             PrefKey.trailingSpace: true,
             PrefKey.onboardingComplete: false,
+            PrefKey.doubleTapHandsFree: true,
+            PrefKey.learnCorrections: true,
         ])
     }
 
@@ -31,6 +35,8 @@ enum Prefs {
     static var cleanupEnabled: Bool { d.bool(forKey: PrefKey.cleanupEnabled) }
     static var playSounds: Bool { d.bool(forKey: PrefKey.playSounds) }
     static var trailingSpace: Bool { d.bool(forKey: PrefKey.trailingSpace) }
+    static var doubleTapHandsFree: Bool { d.bool(forKey: PrefKey.doubleTapHandsFree) }
+    static var learnCorrections: Bool { d.bool(forKey: PrefKey.learnCorrections) }
     static var onboardingComplete: Bool {
         get { d.bool(forKey: PrefKey.onboardingComplete) }
         set { d.set(newValue, forKey: PrefKey.onboardingComplete) }

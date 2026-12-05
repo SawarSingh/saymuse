@@ -5,11 +5,14 @@ struct SettingsView: View {
         TabView {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
             ModelSettings().tabItem { Label("Speech Model", systemImage: "waveform") }
+            DictionarySettings().tabItem { Label("Dictionary", systemImage: "character.book.closed") }
+            SnippetSettings().tabItem { Label("Snippets", systemImage: "text.badge.plus") }
+            StyleSettings().tabItem { Label("Style", systemImage: "textformat") }
             CleanupSettings().tabItem { Label("Cleanup", systemImage: "wand.and.stars") }
             HistorySettings().tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
         }
         .padding(.top, 28)
-        .frame(width: 620, height: 500)
+        .frame(width: 760, height: 540)
     }
 }
 
@@ -19,6 +22,7 @@ private struct GeneralSettings: View {
     @AppStorage(PrefKey.hotkey) private var hotkey = HotkeyChoice.fn.rawValue
     @AppStorage(PrefKey.playSounds) private var playSounds = true
     @AppStorage(PrefKey.trailingSpace) private var trailingSpace = true
+    @AppStorage(PrefKey.doubleTapHandsFree) private var doubleTap = true
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
     @ObservedObject private var permissions = Permissions.shared
@@ -29,7 +33,10 @@ private struct GeneralSettings: View {
                 Picker("Hold to dictate", selection: $hotkey) {
                     ForEach(HotkeyChoice.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                Text("Hold the key, speak, and let go. Murmur types what you said into the focused text field. Press any other key while holding to cancel.")
+                Toggle("Double-tap for hands-free dictation", isOn: $doubleTap)
+                Text(doubleTap
+                     ? "Hold the key, speak, and let go. Or double-tap it to keep listening without holding, then tap once more to finish. Esc cancels."
+                     : "Hold the key, speak, and let go. Murmur types what you said into the focused text field. Esc cancels.")
                     .font(.callout).foregroundStyle(.secondary)
                 if hotkey == HotkeyChoice.fn.rawValue && !permissions.fnKeyDoesNothing {
                     FnKeyWarning()

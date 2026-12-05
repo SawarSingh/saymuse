@@ -4,10 +4,14 @@
 
 **Hold a key, say it, let go.** Murmur is a macOS menu bar app for push-to-talk dictation that
 works in any app. Hold **fn**, speak, release, and the text is pasted into whatever field has
-focus: TextEdit, Mail, Slack, a browser text box, your editor.
+focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictation, double-tap
+**fn** to keep listening hands-free.
 
 - **On-device transcription** with Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Core ML). Audio never leaves the Mac.
 - **Optional polish with Claude.** Removes "um"s, false starts and repeats, fixes punctuation, and handles spoken formatting ("new paragraph", lists). Off unless you add an API key, which is stored in the macOS Keychain.
+- **Learns your words.** A personal dictionary steers the speech model toward your names and jargon, and Murmur adds words automatically when you correct a misheard one.
+- **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
+- **Per-app style.** Formal in email and documents, casual in chat apps, detected from the app (or website) you're typing in.
 - **Floating recording pill** with a live waveform while you talk.
 - **Guided onboarding** for Microphone and Accessibility permissions, explaining why each is needed.
 - **Settings:** hotkey, speech model, cleanup on/off, launch at login, sounds, and a history of your last 25 dictations (kept only on this Mac).
@@ -69,11 +73,37 @@ apps a different key. Otherwise both apps will fire.
 | Action | How |
 | --- | --- |
 | Dictate | Hold the hotkey, speak, release |
-| Cancel | Press any other key (e.g. Esc) while holding the hotkey |
+| Dictate hands-free | Double-tap the hotkey, speak as long as you like, tap it once more to finish |
+| Cancel | Esc (or, while holding, any other key) |
 | Reuse a recent dictation | Menu bar icon › Recent (click to copy), or Settings › History |
 
-Hotkey choices: **fn/🌐** (default), **Right ⌥**, **Right ⌘**, or **⌃⌥**. Quick taps under
-0.3 s are ignored, so a stray tap of the key doesn't trigger a dictation.
+Hotkey choices: **fn/🌐** (default), **Right ⌥**, **Right ⌘**, or **⌃⌥**. A single quick tap
+(under 0.3 s) does nothing. Two quick taps within 0.45 s start hands-free mode, where the pill
+shows "Hands-free · tap fn to finish". Hands-free stops on its own after 10 minutes, and
+push-to-talk after 5. You can turn double-tap off in Settings › General.
+
+### Personalization
+
+All of this is stored locally in `~/Library/Application Support/Murmur/personalization.json`.
+
+- **Dictionary** (Settings › Dictionary). Add names, product names and jargon, with optional
+  "often heard as" spellings. Dictionary words are passed to Whisper as a prompt, which biases
+  recognition toward them, and to the Claude cleanup. Known mis-hearings are replaced, and
+  dictionary words keep your capitalization.
+- **Learning from corrections.** After each dictation, Murmur watches the field it typed into
+  for up to 45 seconds. If you fix a word or short phrase *inside the dictated text* with a
+  similar spelling (e.g. "Catherine" → "Kathryn"), that fix is added to the dictionary (marked
+  *Learned*). Rewrites with different words and edits outside the dictation are ignored. It
+  needs no extra permissions, reads only that one field, and stores only the learned word.
+  Turn it off in Settings › Dictionary.
+- **Snippets** (Settings › Snippets). Dictate just the trigger phrase and Murmur types the
+  saved text instead. The match ignores punctuation and capitalization, and a trigger only
+  fires when it's the whole dictation, so a phrase in the middle of a sentence is left alone.
+- **Style** (Settings › Style). Choose Formal, Casual (no final period) or Very casual
+  (lowercase sentence starts, names and "I" kept) for each kind of app: messages & chat, email,
+  documents, code, everything else. In browsers, Murmur uses the page title to tell Gmail from
+  Slack from Google Docs. Defaults: chat is casual, everything else formal. With cleanup on,
+  the style also tells Claude how to polish the text.
 
 ### Speech models
 
@@ -97,13 +127,18 @@ audio) to the Claude API (`claude-opus-5-5`, low effort). If the request fails o
 Murmur pastes the raw transcript and shows the reason in the menu. Without a key, you get the
 raw on-device transcript.
 
+The API is billed by Anthropic per use, separately from Claude Pro/Max subscriptions: a
+claude.ai subscription doesn't include API usage. Cleanup costs roughly half a US cent per
+dictation with `claude-opus-5-5`. To make it much cheaper, change `CleanupService.model`.
+
 ## How it works
 
 ```
-hotkey (NSEvent monitors) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
-   ─► TranscriptionEngine (WhisperKit, on-device)
-   ─► CleanupService (Claude API, optional)
+hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
+   ─► TranscriptionEngine (WhisperKit on-device, prompted with your dictionary)
+   ─► dictionary fixes ─► snippet? ─► CleanupService (Claude, optional) ─► per-app style
    ─► TextInserter (clipboard + ⌘V, then restores your clipboard)
+   ─► CorrectionWatcher (learns from your fixes)
 ```
 
 | Path | What's there |
@@ -112,9 +147,11 @@ hotkey (NSEvent monitors) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
 | `Sources/Murmur/Audio` | Microphone capture and resampling |
 | `Sources/Murmur/Transcription` | `TranscriptionEngine` protocol, WhisperKit engine, model list |
 | `Sources/Murmur/Cleanup` | Claude cleanup pass |
+| `Sources/Murmur/Personalization` | Dictionary, snippets, styles, app detection, correction learning |
 | `Sources/Murmur/Input` | Hotkey monitor, text insertion, permissions |
 | `Sources/Murmur/UI` | Recording pill, settings, onboarding, brand |
 | `Sources/Murmur/Support` | Preferences, Keychain, history, logging |
+| `Tests/MurmurTests` | Unit tests for the text rules (`swift test`) |
 | `scripts/` | App bundle build, icon generator, end-to-end self-test |
 
 **Adding a cloud speech-to-text provider.** Conform a new type to `TranscriptionEngine` (see
@@ -128,8 +165,12 @@ your previous clipboard contents come back about a second later.
 ## Developer tools
 
 ```bash
-# Transcribe an audio file with the on-device model (downloads it if needed)
-"$(swift build -c release --show-bin-path)/Murmur" --transcribe clip.wav --model base.en
+# Unit tests
+swift test
+
+# Transcribe an audio file with the on-device model (downloads it if needed),
+# optionally biased toward some vocabulary
+"$(swift build -c release --show-bin-path)/Murmur" --transcribe clip.wav --model base.en --vocab "Kathryn, WhisperKit"
 
 # Run the Claude cleanup pass on some text (uses $ANTHROPIC_API_KEY or the Keychain key)
 "$(swift build -c release --show-bin-path)/Murmur" --cleanup "um so I think, uh, we should ship it"
@@ -137,6 +178,8 @@ your previous clipboard contents come back about a second later.
 # End-to-end self-test: simulates holding the hotkey, then reads the focused field back
 scripts/selftest.sh --textedit --say "Testing Murmur in TextEdit"   # real mic, via speakers
 scripts/selftest.sh --textedit --file clip.wav                      # audio file instead of mic
+scripts/selftest.sh --textedit --handsfree --hold 8 --say "…"        # double-tap hands-free
+scripts/selftest.sh --textedit --file clip.wav --correct "Catherine=>Kathryn"  # learning
 # (focus a browser text field first and omit --textedit to test a browser)
 
 # Regenerate the app icon
@@ -151,5 +194,6 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
 ## Privacy
 
 - Audio is processed on your Mac and is not stored.
+- Your dictionary, snippets and styles stay in `personalization.json` on this Mac.
 - History (last 25 dictations) is saved in `~/Library/Application Support/Murmur/history.json`. You can clear it in Settings.
 - Network access is limited to the one-time model download and, if you turn on cleanup, transcript text sent to the Claude API.

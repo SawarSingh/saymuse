@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import ServiceManagement
 
 /// The dictation pipeline: hotkey → record → transcribe → (optional Claude cleanup) → paste.
@@ -29,6 +30,7 @@ final class DictationController: ObservableObject {
     let indicator = IndicatorController()
     private let recorder = AudioRecorder()
     private let hotkey = HotkeyMonitor()
+    let corrections = CorrectionWatcher()
     private var engine: (any TranscriptionEngine)?
     private var prepareTask: Task<Void, Error>?
     private var recordingStartedAt: Date?
@@ -40,9 +42,15 @@ final class DictationController: ObservableObject {
     var onStateChange: (() -> Void)?
 
     func start() {
-        hotkey.onPress = { [weak self] in self?.beginRecording() }
-        hotkey.onRelease = { [weak self] in self?.finishRecording() }
-        hotkey.onCancel = { [weak self] in self?.cancelRecording() }
+        hotkey.onPress = { [weak self] in self?.handlePress() }
+        hotkey.onRelease = { [weak self] in self?.handleRelease() }
+        hotkey.onKeyDown = { [weak self] code, held in self?.handleKeyDown(code, whileHeld: held) }
+        corrections.onLearned = { [weak self] heard, corrected in
+            if PersonalizationStore.shared.learn(heard: heard, corrected: corrected) {
+                Log.app.notice("Learned a spelling from a correction")
+                self?.indicator.flash("Learned “\(corrected)”")
+            }
+        }
         hotkey.choice = Prefs.hotkey
         hotkey.start()
 
@@ -108,33 +116,112 @@ final class DictationController: ObservableObject {
         onStateChange?()
     }
 
+    // MARK: Gestures
+    //
+    // Hold the key: push-to-talk, finishes on release.
+    // Double-tap the key: hands-free, keeps listening until you tap the key again.
+    // Esc cancels either; any other key while holding cancels (it was a shortcut).
+
+    static let tapMaxDuration: TimeInterval = 0.3
+    static let doubleTapWindow: TimeInterval = 0.45
+
+    private var lastQuickTapAt: Date?
+    private var ignoreNextRelease = false
+    private var soundWork: DispatchWorkItem?
+
+    func handlePress() {
+        switch (phase, mode) {
+        case (.recording, .handsFree):
+            ignoreNextRelease = true
+            finishRecording()
+        case (.idle, _):
+            if Prefs.doubleTapHandsFree, let tap = lastQuickTapAt, Date().timeIntervalSince(tap) < Self.doubleTapWindow {
+                lastQuickTapAt = nil
+                ignoreNextRelease = true
+                beginRecording(mode: .handsFree)
+            } else {
+                beginRecording(mode: .hold)
+            }
+        default:
+            break
+        }
+    }
+
+    func handleRelease() {
+        if ignoreNextRelease { ignoreNextRelease = false; return }
+        guard phase == .recording, mode == .hold else { return }
+        let held = Date().timeIntervalSince(recordingStartedAt ?? Date())
+        if held < Self.tapMaxDuration {
+            // A quick tap isn't a dictation, but it may be the first half of a double-tap.
+            lastQuickTapAt = Date()
+            cancelRecording()
+        } else {
+            finishRecording()
+        }
+    }
+
+    private func handleKeyDown(_ keyCode: UInt16, whileHeld: Bool) {
+        let escape: UInt16 = 53
+        guard phase == .recording else { return }
+        if mode == .hold && whileHeld {
+            ignoreNextRelease = false
+            cancelRecording()
+        } else if keyCode == escape {
+            cancelRecording()
+            indicator.flash("Cancelled")
+        }
+    }
+
     // MARK: Recording
 
-    private func beginRecording() {
+    enum RecordingMode { case hold, handsFree }
+    @Published private(set) var mode: RecordingMode = .hold
+    private var context = AppContext(category: .other)
+
+    private func beginRecording(mode: RecordingMode) {
         guard phase == .idle else { return }
         guard Permissions.shared.microphone == .authorized || refreshAndCheckMic() else {
             indicator.flash("Microphone access needed")
             WindowManager.shared.showOnboarding()
             return
         }
+        corrections.stop()
         do {
             try recorder.start()
         } catch {
             indicator.flash(error.localizedDescription)
             return
         }
+        self.mode = mode
+        context = AppContext.current()
         recordingStartedAt = Date()
         lastError = nil
-        Log.app.notice("Recording")
+        Log.app.notice("Recording (\(mode == .handsFree ? "hands-free" : "hold"))")
         phase = .recording
         indicator.model.resetLevels()
+        indicator.model.handsFree = mode == .handsFree
+        indicator.model.hotkeyLabel = Prefs.hotkey.shortLabel
         indicator.show(.listening)
-        if Prefs.playSounds { NSSound(named: "Tink")?.play() }
-        maxDurationTimer = Timer.scheduledTimer(withTimeInterval: Self.maxRecordingSeconds, repeats: false) { _ in
+
+        // In hold mode, wait until it's clearly a hold before playing the start sound,
+        // so quick taps (and the first tap of a double-tap) stay silent.
+        soundWork?.cancel()
+        if Prefs.playSounds {
+            let work = DispatchWorkItem { [weak self] in
+                guard self?.phase == .recording else { return }
+                NSSound(named: "Tink")?.play()
+            }
+            soundWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + (mode == .handsFree ? 0 : Self.tapMaxDuration), execute: work)
+        }
+        let limit = mode == .handsFree ? Self.maxHandsFreeSeconds : Self.maxRecordingSeconds
+        maxDurationTimer = Timer.scheduledTimer(withTimeInterval: limit, repeats: false) { _ in
             Task { @MainActor in DictationController.shared.finishRecording() }
         }
         onStateChange?()
     }
+
+    static let maxHandsFreeSeconds: TimeInterval = 600
 
     private func refreshAndCheckMic() -> Bool {
         Permissions.shared.refresh()
@@ -144,6 +231,7 @@ final class DictationController: ObservableObject {
     private func cancelRecording() {
         guard phase == .recording else { return }
         _ = recorder.stop()
+        soundWork?.cancel()
         maxDurationTimer?.invalidate()
         phase = .idle
         indicator.hide()
@@ -153,8 +241,8 @@ final class DictationController: ObservableObject {
     private func finishRecording() {
         guard phase == .recording else { return }
         maxDurationTimer?.invalidate()
+        soundWork?.cancel()
         var samples = recorder.stop()
-        let held = Date().timeIntervalSince(recordingStartedAt ?? Date())
 
         if let path = Prefs.debugAudioFile {
             do { samples = try AudioFileLoader.load(URL(fileURLWithPath: path)) } catch {
@@ -162,13 +250,6 @@ final class DictationController: ObservableObject {
             }
         }
 
-        // A quick tap of the key isn't a dictation.
-        guard held >= 0.3 else {
-            phase = .idle
-            indicator.hide()
-            onStateChange?()
-            return
-        }
         let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
         guard samples.count > Int(AudioRecorder.sampleRate * 0.25), peak > 0.004 else {
             phase = .idle
@@ -184,19 +265,22 @@ final class DictationController: ObservableObject {
         onStateChange?()
 
         let duration = Double(samples.count) / AudioRecorder.sampleRate
-        let appName = NSWorkspace.shared.frontmostApplication?.localizedName
-        Task { await self.process(samples, duration: duration, appName: appName) }
+        let context = self.context
+        Task { await self.process(samples, duration: duration, context: context) }
     }
 
-    private func process(_ samples: [Float], duration: Double, appName: String?) async {
+    private func process(_ samples: [Float], duration: Double, context: AppContext) async {
         defer {
             phase = .idle
             onStateChange?()
         }
         guard let engine else { return }
+        let personal = PersonalizationStore.shared
+        let tone = personal.tone(for: context.category)
         do {
             try await prepareTask?.value
-            let raw = TranscriptPostProcessor.basic(try await engine.transcribe(samples))
+            let heard = try await engine.transcribe(samples, vocabulary: personal.vocabularyWords)
+            let raw = TextRules.applyVocabulary(TranscriptPostProcessor.basic(heard), personal.vocabulary)
             guard !TranscriptPostProcessor.isLikelyHallucination(raw) else {
                 lastError = "Didn't catch any words"
                 indicator.flash("Didn't catch that")
@@ -205,25 +289,33 @@ final class DictationController: ObservableObject {
 
             var finalText = raw
             var cleaned = false
-            if Prefs.cleanupEnabled, let key = Keychain.apiKey {
-                phase = .polishing
-                indicator.show(.polishing)
-                onStateChange?()
-                do {
-                    finalText = try await CleanupService.clean(raw, apiKey: key)
-                    cleaned = true
-                    lastError = nil
-                } catch {
-                    Log.cleanup.error("Cleanup failed, using raw transcript: \(error.localizedDescription)")
-                    lastError = "Cleanup skipped: \(error.localizedDescription)"
+            if let snippet = TextRules.matchSnippet(raw, personal.snippets) {
+                finalText = snippet.expansion
+            } else {
+                if Prefs.cleanupEnabled, let key = Keychain.apiKey {
+                    phase = .polishing
+                    indicator.show(.polishing)
+                    onStateChange?()
+                    do {
+                        let ctx = CleanupService.Context(appName: context.appName, category: context.category,
+                                                         tone: tone, vocabulary: personal.vocabularyWords)
+                        finalText = TextRules.applyVocabulary(
+                            try await CleanupService.clean(raw, apiKey: key, context: ctx), personal.vocabulary)
+                        cleaned = true
+                    } catch {
+                        Log.cleanup.error("Cleanup failed, using raw transcript: \(error.localizedDescription)")
+                        lastError = "Cleanup skipped: \(error.localizedDescription)"
+                    }
                 }
+                finalText = TextRules.applyTone(finalText, tone, keepCapitalized: Set(personal.vocabularyWords))
             }
 
             indicator.hide()
-            Log.app.notice("Inserting \(finalText.count) characters (cleaned: \(cleaned))")
+            Log.app.notice("Inserting \(finalText.count) characters (cleaned: \(cleaned), tone: \(tone.rawValue))")
             TextInserter.insert(finalText + (Prefs.trailingSpace ? " " : ""))
+            if Prefs.learnCorrections && AXIsProcessTrusted() { corrections.watch(insertedText: finalText) }
             HistoryStore.shared.add(DictationRecord(
-                date: Date(), rawText: raw, finalText: finalText, appName: appName,
+                date: Date(), rawText: raw, finalText: finalText, appName: context.appName,
                 cleaned: cleaned, duration: duration))
         } catch {
             Log.app.error("Dictation failed: \(error.localizedDescription)")
@@ -234,8 +326,8 @@ final class DictationController: ObservableObject {
 
     // MARK: Self-test (developer hook, see SelfTest.swift)
 
-    func simulatePress() { beginRecording() }
-    func simulateRelease() { finishRecording() }
+    func simulatePress() { handlePress() }
+    func simulateRelease() { handleRelease() }
 
     // MARK: Menu helpers
 

@@ -130,6 +130,8 @@ private struct TryItStep: View {
                 Text("and say something. Let go when you're done.")
             }
             .foregroundStyle(.secondary)
+            Text("Want to talk longer? Double-tap \(choice.shortLabel) to dictate hands-free, then tap it again to finish.")
+                .font(.callout).foregroundStyle(.secondary)
 
             TextEditor(text: $text)
                 .font(.title3)

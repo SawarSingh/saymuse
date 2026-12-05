@@ -16,8 +16,10 @@ if let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count {
             }
             FileHandle.standardError.write("\nModel ready in \(String(format: "%.1f", Date().timeIntervalSince(started)))s\n".data(using: .utf8)!)
             let samples = try AudioFileLoader.load(file)
+            let vocab = args.firstIndex(of: "--vocab").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }?
+                .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
             let t0 = Date()
-            let text = TranscriptPostProcessor.basic(try await engine.transcribe(samples))
+            let text = TranscriptPostProcessor.basic(try await engine.transcribe(samples, vocabulary: vocab))
             FileHandle.standardError.write("Transcribed \(String(format: "%.1f", Double(samples.count) / 16000))s of audio in \(String(format: "%.2f", Date().timeIntervalSince(t0)))s\n".data(using: .utf8)!)
             print(text)
             exit(0)

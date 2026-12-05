@@ -11,7 +11,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showSettings() {
         if settingsWindow == nil {
-            settingsWindow = makeWindow(title: "Murmur Settings", size: NSSize(width: 620, height: 500),
+            settingsWindow = makeWindow(title: "Murmur Settings", size: NSSize(width: 760, height: 540),
                                         root: SettingsView())
         }
         present(settingsWindow!)

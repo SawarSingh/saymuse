@@ -1,0 +1,184 @@
+import Foundation
+
+/// How a dictation should read once it's typed. Applied per app category.
+enum Tone: String, Codable, CaseIterable, Identifiable {
+    case formal, casual, veryCasual
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .formal: "Formal"
+        case .casual: "Casual"
+        case .veryCasual: "Very casual"
+        }
+    }
+
+    var example: String {
+        switch self {
+        case .formal: "Hey, are you free for lunch tomorrow? Let's do 12 if that works."
+        case .casual: "Hey, are you free for lunch tomorrow? Let's do 12 if that works"
+        case .veryCasual: "hey, are you free for lunch tomorrow? let's do 12 if that works"
+        }
+    }
+
+    /// Guidance given to Claude when the cleanup pass is on.
+    var promptGuidance: String {
+        switch self {
+        case .formal: "Use complete sentences with standard capitalization and punctuation."
+        case .casual: "Keep it relaxed and conversational, like a chat message. Standard capitalization; no period at the very end."
+        case .veryCasual: "Keep it relaxed like a quick text: lowercase sentence starts (keep names and \"I\" capitalized) and no period at the very end."
+        }
+    }
+}
+
+/// A word or name Murmur should always spell your way. `misheard` holds spellings the speech
+/// model produced instead, which are replaced automatically (learned from your corrections or added by hand).
+struct VocabularyEntry: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var word: String
+    var misheard: [String] = []
+    var learned = false
+    var added = Date()
+}
+
+/// Say the trigger phrase on its own and Murmur types the expansion instead.
+struct Snippet: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var trigger: String
+    var expansion: String
+}
+
+enum TextRules {
+    // MARK: Vocabulary
+
+    /// Replaces known mis-hearings with the dictionary spelling and fixes the casing of dictionary words.
+    static func applyVocabulary(_ text: String, _ entries: [VocabularyEntry]) -> String {
+        var result = text
+        for entry in entries {
+            let word = entry.word.trimmingCharacters(in: .whitespaces)
+            guard !word.isEmpty else { continue }
+            for variant in entry.misheard + [word] {
+                let v = variant.trimmingCharacters(in: .whitespaces)
+                guard !v.isEmpty else { continue }
+                let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: v) + "(?![\\p{L}\\p{N}])"
+                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+                result = regex.stringByReplacingMatches(
+                    in: result, range: NSRange(result.startIndex..., in: result),
+                    withTemplate: NSRegularExpression.escapedTemplate(for: word))
+            }
+        }
+        return result
+    }
+
+    // MARK: Snippets
+
+    static func normalized(_ text: String) -> String {
+        text.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    /// A snippet fires when the whole dictation is its trigger phrase ("my address", "sign off").
+    static func matchSnippet(_ text: String, _ snippets: [Snippet]) -> Snippet? {
+        let spoken = normalized(text)
+        guard !spoken.isEmpty else { return nil }
+        return snippets.first { !normalized($0.trigger).isEmpty && normalized($0.trigger) == spoken }
+    }
+
+    // MARK: Tone
+
+    static func applyTone(_ text: String, _ tone: Tone, keepCapitalized: Set<String> = []) -> String {
+        guard tone != .formal else { return text }
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Drop one final period ("…" and "?"/"!" stay).
+        if t.hasSuffix("."), !t.hasSuffix("..") { t.removeLast() }
+        guard tone == .veryCasual else { return t }
+
+        // Lowercase the first word of each sentence unless it's "I…", an acronym, or a dictionary word.
+        let keep = Set(keepCapitalized.map { $0.lowercased() })
+        var output = ""
+        var atSentenceStart = true
+        var index = t.startIndex
+        while index < t.endIndex {
+            let ch = t[index]
+            if atSentenceStart && ch.isLetter {
+                let wordEnd = t[index...].firstIndex { !($0.isLetter || $0 == "'" || $0 == "’") } ?? t.endIndex
+                let word = String(t[index..<wordEnd])
+                let isI = word == "I" || word.hasPrefix("I'") || word.hasPrefix("I’")
+                let isAcronym = word.count > 1 && word == word.uppercased()
+                if isI || isAcronym || keep.contains(word.lowercased()) {
+                    output += word
+                } else {
+                    output += word.prefix(1).lowercased() + word.dropFirst()
+                }
+                index = wordEnd
+                atSentenceStart = false
+                continue
+            }
+            output.append(ch)
+            if ".!?\n".contains(ch) { atSentenceStart = true } else if !ch.isWhitespace && !"\"“(".contains(ch) { atSentenceStart = false }
+            index = t.index(after: index)
+        }
+        return output
+    }
+
+    // MARK: Learning from corrections
+
+    /// Looks at how the user edited a field right after Murmur typed into it. If they replaced
+    /// a word or short phrase *inside the dictated text* with a similar-looking one (fixing a
+    /// misheard name, say), returns (what was heard, what they meant).
+    static func correction(inserted: String, before: String, after: String) -> (heard: String, corrected: String)? {
+        let b = Array(before), a = Array(after)
+        guard b != a else { return nil }
+
+        var p = 0
+        while p < min(b.count, a.count), b[p] == a[p] { p += 1 }
+        var s = 0
+        while s < min(b.count, a.count) - p, b[b.count - 1 - s] == a[a.count - 1 - s] { s += 1 }
+
+        // Grow the changed region to whole words (prefix/suffix are identical in both strings).
+        func isWordChar(_ c: Character) -> Bool { c.isLetter || c.isNumber || c == "'" || c == "’" || c == "-" }
+        while p > 0, isWordChar(b[p - 1]) { p -= 1 }
+        while s > 0, isWordChar(b[b.count - s]) { s -= 1 }
+
+        let heard = String(b[p..<(b.count - s)]).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        let corrected = String(a[p..<(a.count - s)]).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard !heard.isEmpty, !corrected.isEmpty, heard != corrected else { return nil }
+
+        // The edit must fall inside the text Murmur inserted.
+        let trimmedInsert = inserted.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedInsert.isEmpty, let range = before.range(of: trimmedInsert, options: .backwards) else { return nil }
+        let start = before.distance(from: before.startIndex, to: range.lowerBound)
+        let end = before.distance(from: before.startIndex, to: range.upperBound)
+        guard p >= start, b.count - s <= end else { return nil }
+
+        // Short, word-like and similar: a spelling fix, not a rewrite.
+        let heardWords = heard.split(whereSeparator: \.isWhitespace)
+        let correctedWords = corrected.split(whereSeparator: \.isWhitespace)
+        guard (1...3).contains(heardWords.count), (1...3).contains(correctedWords.count) else { return nil }
+        let allowed = CharacterSet.alphanumerics.union(.whitespaces).union(CharacterSet(charactersIn: "'’-.&+"))
+        guard corrected.unicodeScalars.allSatisfy(allowed.contains), corrected.contains(where: \.isLetter) else { return nil }
+        let distance = levenshtein(heard.lowercased(), corrected.lowercased())
+        let ratio = Double(distance) / Double(max(heard.count, corrected.count))
+        guard ratio <= 0.67 else { return nil }
+        return (heard, corrected)
+    }
+
+    static func levenshtein(_ x: String, _ y: String) -> Int {
+        let a = Array(x), b = Array(y)
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var prev = Array(0...b.count)
+        var cur = Array(repeating: 0, count: b.count + 1)
+        for i in 1...a.count {
+            cur[0] = i
+            for j in 1...b.count {
+                cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1))
+            }
+            swap(&prev, &cur)
+        }
+        return prev[b.count]
+    }
+}

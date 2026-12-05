@@ -13,5 +13,10 @@ let package = Package(
             dependencies: [.product(name: "WhisperKit", package: "WhisperKit")],
             path: "Sources/Murmur"
         ),
+        .testTarget(
+            name: "MurmurTests",
+            dependencies: ["Murmur"],
+            path: "Tests/MurmurTests"
+        ),
     ]
 )

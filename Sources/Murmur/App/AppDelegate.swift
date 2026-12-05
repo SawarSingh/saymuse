@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(disabled(statusLine()))
         if controller.modelStatus == .ready && Permissions.shared.allGranted {
             menu.addItem(disabled("Hold \(Prefs.hotkey.shortLabel) and speak to dictate"))
+            if Prefs.doubleTapHandsFree {
+                menu.addItem(disabled("Double-tap \(Prefs.hotkey.shortLabel) for hands-free"))
+            }
         }
         if let error = controller.lastError {
             menu.addItem(disabled(error))
@@ -75,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func statusLine() -> String {
         if !Permissions.shared.allGranted { return "Murmur — permissions needed" }
         switch controller.phase {
-        case .recording: return "Listening…"
+        case .recording: return controller.mode == .handsFree ? "Listening (hands-free)…" : "Listening…"
         case .transcribing: return "Transcribing…"
         case .polishing: return "Polishing…"
         case .idle: return "Murmur — \(controller.modelStatus.label)"
