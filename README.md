@@ -187,6 +187,12 @@ Dictionary helps the most.
 the transcript **text** (never audio) to `claude-opus-5-5` at low effort. The API is billed per
 use by Anthropic, separately from Claude Pro/Max subscriptions.
 
+**AI chat apps skip the AI cleanup** (Settings › Cleanup, on by default). Claude, ChatGPT,
+Gemini and Perplexity, as desktop apps or browser tabs, understand raw speech fine, so dictation
+there pastes as soon as transcription finishes. The free filler removal and Title Case fix still
+run. Elsewhere, local cleanup adds about 2–3 s to a one-minute dictation (plus model load time
+after a long idle).
+
 If any cleanup fails or times out, Murmur pastes the transcript without it and shows the reason
 in the menu.
 

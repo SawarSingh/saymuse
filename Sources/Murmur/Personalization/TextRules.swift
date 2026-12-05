@@ -71,6 +71,34 @@ enum TextRules {
         return result
     }
 
+    // MARK: Title Case glitch
+
+    /// Whisper occasionally Title Cases A Whole Transcript. When most words are capitalized,
+    /// switch back to sentence case, keeping "I", acronyms and dictionary words.
+    static func fixTitleCase(_ text: String, keep: Set<String> = []) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        let letters = words.filter { $0.first?.isLetter == true }
+        guard letters.count >= 6 else { return text }
+        let capitalized = letters.filter { $0.first!.isUppercase }.count
+        guard Double(capitalized) / Double(letters.count) > 0.6 else { return text }
+
+        let keepLower = Set(keep.map { $0.lowercased() })
+        var out: [String] = []
+        var sentenceStart = true
+        for raw in words {
+            var word = String(raw)
+            let bare = word.trimmingCharacters(in: .punctuationCharacters)
+            let isI = bare == "I" || bare.hasPrefix("I'") || bare.hasPrefix("I’")
+            let isAcronym = bare.count > 1 && bare == bare.uppercased() && bare.contains(where: \.isLetter)
+            if !sentenceStart, !isI, !isAcronym, !keepLower.contains(bare.lowercased()), let first = word.first, first.isUppercase {
+                word = first.lowercased() + word.dropFirst()
+            }
+            out.append(word)
+            if let last = word.last { sentenceStart = ".!?".contains(last) }
+        }
+        return out.joined(separator: " ")
+    }
+
     // MARK: Filler sounds
 
     private static let fillerSounds = #"(?:u+[hm]+|e+r+m*|a+h+|h+m+|m+h*m+|hurm|uhm)"#
@@ -78,6 +106,12 @@ enum TextRules {
     private static let stutterWords: Set<String> = [
         "the", "a", "an", "i", "to", "and", "of", "in", "it", "we", "you", "so", "but", "or",
         "is", "are", "was", "my", "for", "on", "at", "with", "this", "if", "be", "can", "will",
+    ]
+
+    /// Extra words that mark a repeated two-word phrase as a stutter ("does that, does that").
+    /// Not used for single words, where repeats like "that that" can be grammatical.
+    private static let phraseStutterWords: Set<String> = [
+        "that", "does", "do", "did", "what", "how", "there", "they", "he", "she", "have", "has", "think", "mean",
     ]
 
     /// Removes filler *sounds* (um, uh, er, hmm) and stuttered repeats ("the, the report").
@@ -103,10 +137,25 @@ enum TextRules {
             }
             t = out + ns.substring(from: last)
         }
+        // Repeated two-word phrases: "does that, does that work" → "does that work".
+        if let regex = try? NSRegularExpression(
+            pattern: "(?<![\\p{L}\\p{N}])([\\p{L}']+\\s+[\\p{L}']+)(?:,?\\s+\\1)+(?![\\p{L}\\p{N}])", options: [.caseInsensitive]) {
+            let ns = t as NSString
+            var out = ""
+            var last = 0
+            for m in regex.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+                let phrase = ns.substring(with: m.range(at: 1))
+                let words = phrase.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+                guard words.contains(where: { stutterWords.contains($0) || phraseStutterWords.contains($0) }) else { continue }
+                out += ns.substring(with: NSRange(location: last, length: m.range.location - last)) + phrase
+                last = m.range.location + m.range.length
+            }
+            t = out + ns.substring(from: last)
+        }
         // Tidy the punctuation left behind.
         let tidy: [(String, String)] = [
             (#"(,\s*)+,"#, ","),                 // ", ,"
-            (#"^[\s,]+"#, ""),                   // leading commas
+            (#"^[\s,.;:]+"#, ""),                // leading punctuation left by a removed filler
             (#"([.!?])\s*,"#, "$1"),             // "sentence., next"
             (#",\s*([.!?])"#, "$1"),             // "word, ."
             (#",(?=\S)"#, ", "),                  // ",word"

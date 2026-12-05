@@ -251,3 +251,27 @@ final class LearningRulesTests: XCTestCase {
         XCTAssertTrue(TextRules.isSafeToLearnImmediately(heard: "open code", corrected: "OpenCode", isKnown: isKnown))
     }
 }
+
+final class FillerEdgeTests: XCTestCase {
+    func testNoLeadingPunctuationAfterRemovedFiller() {
+        XCTAssertEqual(TextRules.removeFillers("Um. So I was thinking."), "So I was thinking.")
+    }
+
+    func testRepeatedTwoWordPhrase() {
+        XCTAssertEqual(TextRules.removeFillers("Does that does that work for you?"), "Does that work for you?")
+        XCTAssertEqual(TextRules.removeFillers("I think, I think we should go."), "I think we should go.")
+        XCTAssertEqual(TextRules.removeFillers("Bye now bye now!"), "Bye now bye now!")
+    }
+}
+
+final class TitleCaseTests: XCTestCase {
+    func testFixesTitleCasedTranscript() {
+        XCTAssertEqual(TextRules.fixTitleCase("So I Was Thinking We Could Move The Demo To Friday. Does That Work For NASA?", keep: ["Friday"]),
+                       "So I was thinking we could move the demo to Friday. Does that work for NASA?")
+    }
+
+    func testLeavesNormalTextAlone() {
+        let normal = "Please ask Jaskaran to send the Murmur build to Harpreet before the demo."
+        XCTAssertEqual(TextRules.fixTitleCase(normal), normal)
+    }
+}

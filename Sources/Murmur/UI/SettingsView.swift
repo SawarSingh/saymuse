@@ -156,6 +156,7 @@ struct ModelStatusRow: View {
 private struct CleanupSettings: View {
     @AppStorage(PrefKey.cleanupProvider) private var provider = CleanupProvider.local.rawValue
     @AppStorage(PrefKey.removeFillers) private var removeFillers = true
+    @AppStorage(PrefKey.skipCleanupInAIChat) private var skipInAIChat = true
 
     var body: some View {
         Form {
@@ -173,6 +174,9 @@ private struct CleanupSettings: View {
                 .pickerStyle(.radioGroup)
                 Text("Removes filler words and false starts, keeps only your corrections (“at 3, no, at 4” → “at 4”), fixes punctuation, and follows your dictionary and per-app style.")
                     .font(.callout).foregroundStyle(.secondary)
+                Toggle("Skip AI cleanup in AI chat apps (Claude, ChatGPT, Gemini)", isOn: $skipInAIChat)
+                Text("They understand raw speech fine, so dictation there pastes instantly. Filler removal still runs. Works for their desktop apps and for browser tabs.")
+                    .font(.caption).foregroundStyle(.secondary)
             } header: { Text("AI cleanup") }
 
             switch CleanupProvider(rawValue: provider) ?? .local {

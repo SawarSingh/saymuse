@@ -214,7 +214,7 @@ final class DictationController: ObservableObject {
         }
         self.mode = mode
         context = AppContext.current()
-        if Prefs.cleanupProvider == .local { OllamaCleanup.warmUp(model: Prefs.ollamaModel) }
+        if Prefs.cleanupProvider == .local && !skipsCleanup(context) { OllamaCleanup.warmUp(model: Prefs.ollamaModel) }
         recordingStartedAt = Date()
         lastError = nil
         Log.app.notice("Recording (\(mode == .handsFree ? "hands-free" : "hold"))")
@@ -301,7 +301,8 @@ final class DictationController: ObservableObject {
         do {
             try await prepareTask?.value
             let heard = try await engine.transcribe(samples, vocabulary: personal.vocabularyWords)
-            var raw = TextRules.applyVocabulary(TranscriptPostProcessor.basic(heard), personal.vocabulary)
+            let sentenceCased = TextRules.fixTitleCase(TranscriptPostProcessor.basic(heard), keep: Set(personal.vocabularyWords))
+            var raw = TextRules.applyVocabulary(sentenceCased, personal.vocabulary)
             if Prefs.removeFillers { raw = TextRules.removeFillers(raw) }
             guard !TranscriptPostProcessor.isLikelyHallucination(raw) else {
                 lastError = "Didn't catch any words"
@@ -319,7 +320,7 @@ final class DictationController: ObservableObject {
                 let ctx = CleanupService.Context(appName: context.appName, category: context.category,
                                                  tone: tone, vocabulary: personal.vocabularyWords,
                                                  examples: LearningStore.shared.examples(for: context.category))
-                if let polished = await polish(raw, context: ctx) {
+                if !skipsCleanup(context), let polished = await polish(raw, context: ctx) {
                     finalText = TextRules.applyVocabulary(polished, personal.vocabulary)
                     cleaned = true
                 }
@@ -344,6 +345,12 @@ final class DictationController: ObservableObject {
             lastError = error.localizedDescription
             indicator.flash(modelStatus == .ready ? "Transcription failed" : "Speech model isn't ready")
         }
+    }
+
+    /// AI assistants understand raw speech fine, so the (slower) AI cleanup is skipped there
+    /// unless the user turns this off. The instant filler removal still runs.
+    private func skipsCleanup(_ context: AppContext) -> Bool {
+        Prefs.skipCleanupInAIChat && context.isAIChat
     }
 
     /// Runs the optional AI cleanup with the chosen provider. Returns nil (keep the transcript)

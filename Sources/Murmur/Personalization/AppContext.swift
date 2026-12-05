@@ -38,6 +38,13 @@ struct AppContext {
     var bundleID: String?
     var windowTitle: String?
     var category: AppCategory
+    /// An AI assistant (Claude, ChatGPT…), which reads raw speech fine, so cleanup can be skipped.
+    var isAIChat = false
+
+    private static let aiChatApps: Set<String> = [
+        "com.anthropic.claudefordesktop", "com.openai.chat", "com.google.GeminiMacOS", "ai.perplexity.mac",
+    ]
+    private static let aiChatTitles = ["claude", "chatgpt", "gemini", "perplexity"]
 
     private static let byBundle: [String: AppCategory] = [
         "com.apple.MobileSMS": .messaging, "com.tinyspeck.slackmacgap": .messaging,
@@ -78,7 +85,11 @@ struct AppContext {
             let lower = title?.lowercased() ?? ""
             category = titleKeywords.first { lower.contains($0.0) }?.1 ?? .other
         }
-        return AppContext(appName: app?.localizedName, bundleID: bundle, windowTitle: title, category: category)
+        let lowerTitle = title?.lowercased() ?? ""
+        let isAIChat = bundle.map(aiChatApps.contains) == true
+            || (bundle.map(browsers.contains) == true && aiChatTitles.contains { lowerTitle.contains($0) })
+        return AppContext(appName: app?.localizedName, bundleID: bundle, windowTitle: title, category: category,
+                          isAIChat: isAIChat)
     }
 
     private static func focusedWindowTitle(pid: pid_t) -> String? {
