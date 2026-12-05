@@ -1,8 +1,8 @@
-<p align="center"><img src="Resources/AppIcon.png" width="128" alt="Murmur icon"></p>
+<p align="center"><img src="Resources/AppIcon.png" width="128" alt="Saymuse icon"></p>
 
-# Murmur
+# Saymuse
 
-**Hold a key, say it, let go.** Murmur is a macOS menu bar app for push-to-talk dictation that
+**Hold a key, say it, let go.** Saymuse is a macOS menu bar app for push-to-talk dictation that
 works in any app. Hold **fn**, speak, release, and the text is pasted into whatever field has
 focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictation, double-tap
 **fn** to keep listening hands-free.
@@ -10,8 +10,8 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 - **On-device transcription** with Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Core ML). Audio never leaves the Mac.
 - **Filler removal, free.** A built-in filter drops "um", "uh", "er", "hmm" and stutters ("the, the") instantly, with no AI.
 - **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
-- **Learns from you.** A personal dictionary steers the speech model toward your names and jargon. Murmur learns spellings from your corrections, suggests words you use often, adapts each app's style to your edits, and shows the cleanup model examples of your own writing.
-- **Spoken lists.** Say "first…, second…, third…", "number one…", "step one…" or "bullet point…" and Murmur types a bulleted or numbered list, even with AI cleanup off.
+- **Learns from you.** A personal dictionary steers the speech model toward your names and jargon. Saymuse learns spellings from your corrections, suggests words you use often, adapts each app's style to your edits, and shows the cleanup model examples of your own writing.
+- **Spoken lists.** Say "first…, second…, third…", "number one…", "step one…" or "bullet point…" and Saymuse types a bulleted or numbered list, even with AI cleanup off.
 - **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
 - **Per-app style.** Formal in email and documents, casual in chat apps, detected from the app (or website) you're typing in.
 - **Floating recording pill** with a live waveform while you talk.
@@ -20,12 +20,12 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 
 ## Download
 
-**[Download Murmur for Mac](https://github.com/SawarSingh/murmur/releases/latest/download/Murmur.dmg)** (Apple silicon, macOS 14+)
+**[Download Saymuse for Mac](https://github.com/SawarSingh/saymuse/releases/latest/download/Saymuse.dmg)** (Apple silicon, macOS 14+)
 
-Open the `.dmg` and drag Murmur into Applications. This free build isn't notarized by Apple, so
+Open the `.dmg` and drag Saymuse into Applications. This free build isn't notarized by Apple, so
 the first time you open it macOS says it can't verify the app: click **Done**, then go to
-**System Settings › Privacy & Security** and click **Open Anyway** next to Murmur (once).
-Release notes: [Releases](https://github.com/SawarSingh/murmur/releases).
+**System Settings › Privacy & Security** and click **Open Anyway** next to Saymuse (once).
+Release notes: [Releases](https://github.com/SawarSingh/saymuse/releases).
 
 ## Requirements
 
@@ -36,36 +36,36 @@ Release notes: [Releases](https://github.com/SawarSingh/murmur/releases).
 ## Build and run
 
 ```bash
-scripts/build-app.sh --install     # release build → build/Murmur.app, copied to /Applications
-open /Applications/Murmur.app
+scripts/build-app.sh --install     # release build → build/Saymuse.app, copied to /Applications
+open /Applications/Saymuse.app
 ```
 
 Other options:
 
 ```bash
-scripts/build-app.sh               # build only (build/Murmur.app)
+scripts/build-app.sh               # build only (build/Saymuse.app)
 scripts/build-app.sh --debug       # faster debug build
 swift build                        # plain SwiftPM build of the executable
 ```
 
-**Code signing.** The script signs with `$MURMUR_SIGN_IDENTITY` if set, otherwise the first
+**Code signing.** The script signs with `$SAYMUSE_SIGN_IDENTITY` if set, otherwise the first
 "Apple Development" identity in your keychain, otherwise ad-hoc. A stable identity matters:
 macOS ties Microphone and Accessibility grants to the signature. With ad-hoc signing you have
-to re-enable Accessibility after every rebuild (remove Murmur from the list and add it again).
+to re-enable Accessibility after every rebuild (remove Saymuse from the list and add it again).
 
 Install to `/Applications` (the `--install` flag does this) so **Launch at login** registers the
 right copy.
 
 ## First run and permissions
 
-Murmur opens a setup guide on first launch:
+Saymuse opens a setup guide on first launch:
 
-1. **Microphone.** Lets Murmur hear you while the key is held. It only records while you hold it.
-2. **Accessibility.** Lets Murmur see the dictation key while other apps are in front, and paste
+1. **Microphone.** Lets Saymuse hear you while the key is held. It only records while you hold it.
+2. **Accessibility.** Lets Saymuse see the dictation key while other apps are in front, and paste
    the result into the focused field. Enable it in *System Settings › Privacy & Security ›
    Accessibility*. The guide updates when it detects the change.
 3. **Speech model.** The default *Base (English)* model (~140 MB) downloads from Hugging Face
-   into `~/Library/Application Support/Murmur/Models`, then works offline. The first load
+   into `~/Library/Application Support/Saymuse/Models`, then works offline. The first load
    compiles the model for your Mac's Neural Engine, which can take up to a minute. Later launches
    are quick.
 4. **Try it.** A practice box to dictate into.
@@ -74,12 +74,12 @@ Murmur opens a setup guide on first launch:
 
 macOS can also use the Globe key for the emoji picker, Apple Dictation or switching input
 sources. Set *System Settings › Keyboard › "Press 🌐 key to"* to **Do Nothing**, or choose a
-different Murmur key. Murmur warns you when this setting would get in the way.
+different Saymuse key. Saymuse warns you when this setting would get in the way.
 
 If another dictation app (such as Wispr Flow) also listens on fn, quit it or give one of the
 apps a different key. Otherwise both apps will fire.
 
-## Using Murmur
+## Using Saymuse
 
 | Action | How |
 | --- | --- |
@@ -95,7 +95,7 @@ push-to-talk after 5. You can turn double-tap off in Settings › General.
 
 ### Spoken lists
 
-When you enumerate items, Murmur types a list (Settings › Cleanup › *Turn spoken lists into
+When you enumerate items, Saymuse types a list (Settings › Cleanup › *Turn spoken lists into
 bullet points*):
 
 ```
@@ -119,13 +119,13 @@ bullet points*):
 
 ### Personalization
 
-All of this is stored locally in `~/Library/Application Support/Murmur/personalization.json`.
+All of this is stored locally in `~/Library/Application Support/Saymuse/personalization.json`.
 
 - **Dictionary** (Settings › Dictionary). Add names, product names and jargon, with optional
   "often heard as" spellings. Dictionary words are passed to Whisper as a prompt, which biases
   recognition toward them, and to the Claude cleanup. Known mis-hearings are replaced, and
   dictionary words keep your capitalization.
-- **Learning** (Settings › Dictionary › Learning). For 3 minutes after each dictation, Murmur
+- **Learning** (Settings › Dictionary › Learning). For 3 minutes after each dictation, Saymuse
   follows the field it typed into and learns from how you edit *the dictated text*. Each part
   can be turned off, and **Forget Everything Learned** resets it:
   - **Spellings from corrections.** Fixing a misheard word adds it to the dictionary (marked
@@ -144,16 +144,16 @@ All of this is stored locally in `~/Library/Application Support/Murmur/personali
     an example, up to 6 per kind of app. The next cleanup in that kind of app sees your 2 most
     recent examples, so it picks up your punctuation and phrasing habits.
 
-  Murmur reads only the field it just typed into, and stops when you edit outside the dictated
+  Saymuse reads only the field it just typed into, and stops when you edit outside the dictated
   text. It stores word counts, style tallies and short example pairs in `learning.json`, never
   the rest of the field. The speech and cleanup models themselves are never retrained: all the
   learning happens in this layer on top of them.
-- **Snippets** (Settings › Snippets). Dictate just the trigger phrase and Murmur types the
+- **Snippets** (Settings › Snippets). Dictate just the trigger phrase and Saymuse types the
   saved text instead. The match ignores punctuation and capitalization, and a trigger only
   fires when it's the whole dictation, so a phrase in the middle of a sentence is left alone.
 - **Style** (Settings › Style). Choose Formal, Casual (no final period) or Very casual
   (lowercase sentence starts, names and "I" kept) for each kind of app: messages & chat, email,
-  documents, code, everything else. In browsers, Murmur uses the page title to tell Gmail from
+  documents, code, everything else. In browsers, Saymuse uses the page title to tell Gmail from
   Slack from Google Docs. Defaults: chat is casual, everything else formal. With cleanup on,
   the style also tells Claude how to polish the text.
 
@@ -166,7 +166,7 @@ All of this is stored locally in `~/Library/Application Support/Murmur/personali
 | Small (English) | ~480 MB | Most accurate, slower to load |
 
 Switching models in Settings downloads the new one when it's first needed. Small loads in about
-15–20 s each time Murmur starts (a dictation during that time waits for it), then transcribes a
+15–20 s each time Saymuse starts (a dictation during that time waits for it), then transcribes a
 minute of speech in about 3 s on an M5.
 
 Recordings longer than 24 s are split at natural pauses into pieces that each fit in one
@@ -175,7 +175,7 @@ middle of a long dictation, especially with the Small model and Dictionary promp
 
 ### Cleanup
 
-Murmur cleans text in two stages (Settings › Cleanup):
+Saymuse cleans text in two stages (Settings › Cleanup):
 
 1. **Filler removal (always on, no AI).** Drops filler sounds (um, uh, er, hmm) and stuttered
    short words ("the, the report"). It's instant and offline. It deliberately leaves words that
@@ -198,7 +198,7 @@ brew install ollama
 brew services start ollama     # or download the app from ollama.com
 ```
 
-Then download a model in Settings › Cleanup (or `ollama pull qwen2.5:3b`). Murmur talks to
+Then download a model in Settings › Cleanup (or `ollama pull qwen2.5:3b`). Saymuse talks to
 Ollama at `127.0.0.1:11434` and starts loading the model as soon as you begin speaking, so it's
 ready when you stop. If Ollama isn't running, dictation still works without the AI cleanup.
 
@@ -215,7 +215,7 @@ long passages, so this matters: a 2-minute dictation takes about 5 seconds. Each
 checked separately, and a piece that fails a check is kept as you said it, with a capital
 letter and final period added.
 
-Small models sometimes reword or "answer" a dictated question instead of tidying it. Murmur
+Small models sometimes reword or "answer" a dictated question instead of tidying it. Saymuse
 gives them a strict delete-and-punctuate brief with worked examples, and rejects any result
 that introduces many words you didn't say, swaps in a name you didn't say ("open code" →
 "OpenAI"), or leaves out meaningful words you did say ("got my last set of aligners"). In those cases it pastes the filler-removed transcript instead. Adding names to your
@@ -223,7 +223,7 @@ Dictionary helps the most.
 
 **Claude.** Choose *Claude API*, paste an Anthropic API key from
 [console.anthropic.com](https://console.anthropic.com/settings/keys), click **Save Key**, then
-**Test**. The key goes only into the login Keychain (service `dev.murmur.Murmur`). Murmur sends
+**Test**. The key goes only into the login Keychain (service `dev.saymuse.Saymuse`). Saymuse sends
 the transcript **text** (never audio) to `claude-opus-5-5` at low effort. The API is billed per
 use by Anthropic, separately from Claude Pro/Max subscriptions.
 
@@ -233,7 +233,7 @@ there pastes as soon as transcription finishes. The free filler removal and Titl
 run. Elsewhere, local cleanup adds about 2–3 s to a one-minute dictation (plus model load time
 after a long idle).
 
-If any cleanup fails or times out, Murmur pastes the transcript without it and shows the reason
+If any cleanup fails or times out, Saymuse pastes the transcript without it and shows the reason
 in the menu.
 
 ## How it works
@@ -249,15 +249,15 @@ hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
 
 | Path | What's there |
 | --- | --- |
-| `Sources/Murmur/App` | Entry point, menu bar, dictation pipeline, windows, self-test hook |
-| `Sources/Murmur/Audio` | Microphone capture and resampling |
-| `Sources/Murmur/Transcription` | `TranscriptionEngine` protocol, WhisperKit engine, model list |
-| `Sources/Murmur/Cleanup` | AI cleanup: Ollama (local) and Claude providers, shared prompt |
-| `Sources/Murmur/Personalization` | Dictionary, snippets, styles, app detection, correction learning |
-| `Sources/Murmur/Input` | Hotkey monitor, text insertion, permissions |
-| `Sources/Murmur/UI` | Recording pill, settings, onboarding, brand |
-| `Sources/Murmur/Support` | Preferences, Keychain, history, logging |
-| `Tests/MurmurTests` | Unit tests for the text rules (`swift test`) |
+| `Sources/Saymuse/App` | Entry point, menu bar, dictation pipeline, windows, self-test hook |
+| `Sources/Saymuse/Audio` | Microphone capture and resampling |
+| `Sources/Saymuse/Transcription` | `TranscriptionEngine` protocol, WhisperKit engine, model list |
+| `Sources/Saymuse/Cleanup` | AI cleanup: Ollama (local) and Claude providers, shared prompt |
+| `Sources/Saymuse/Personalization` | Dictionary, snippets, styles, app detection, correction learning |
+| `Sources/Saymuse/Input` | Hotkey monitor, text insertion, permissions |
+| `Sources/Saymuse/UI` | Recording pill, settings, onboarding, brand |
+| `Sources/Saymuse/Support` | Preferences, Keychain, history, logging |
+| `Tests/SaymuseTests` | Unit tests for the text rules (`swift test`) |
 | `scripts/` | App bundle build, icon generator, end-to-end self-test |
 
 **Adding a cloud speech-to-text provider.** Conform a new type to `TranscriptionEngine` (see
@@ -276,16 +276,16 @@ swift test
 
 # Transcribe an audio file with the on-device model (downloads it if needed),
 # optionally biased toward some vocabulary
-"$(swift build -c release --show-bin-path)/Murmur" --transcribe clip.wav --model base.en --vocab "Kathryn, WhisperKit"
+"$(swift build -c release --show-bin-path)/Saymuse" --transcribe clip.wav --model base.en --vocab "Kathryn, WhisperKit"
 
 # Run filler removal + local cleanup on some text (needs Ollama running)
-"$(swift build -c release --show-bin-path)/Murmur" --cleanup-local "um so like we could, uh, meet at 3, no wait, at 4" --ollama-model qwen2.5:3b
+"$(swift build -c release --show-bin-path)/Saymuse" --cleanup-local "um so like we could, uh, meet at 3, no wait, at 4" --ollama-model qwen2.5:3b
 
 # Run the Claude cleanup pass on some text (uses $ANTHROPIC_API_KEY or the Keychain key)
-"$(swift build -c release --show-bin-path)/Murmur" --cleanup "um so I think, uh, we should ship it"
+"$(swift build -c release --show-bin-path)/Saymuse" --cleanup "um so I think, uh, we should ship it"
 
 # End-to-end self-test: simulates holding the hotkey, then reads the focused field back
-scripts/selftest.sh --textedit --say "Testing Murmur in TextEdit"   # real mic, via speakers
+scripts/selftest.sh --textedit --say "Testing Saymuse in TextEdit"   # real mic, via speakers
 scripts/selftest.sh --textedit --file clip.wav                      # audio file instead of mic
 scripts/selftest.sh --textedit --handsfree --hold 8 --say "…"        # double-tap hands-free
 scripts/selftest.sh --textedit --file clip.wav --correct "Catherine=>Kathryn"  # learning
@@ -295,26 +295,26 @@ scripts/selftest.sh --textedit --file clip.wav --correct "Catherine=>Kathryn"  #
 swift scripts/make-icon.swift .
 ```
 
-`selftest.sh` turns on a developer-only hook (`defaults write dev.murmur.Murmur debugHooks -bool YES`).
-Turn it off afterwards with `defaults write dev.murmur.Murmur debugHooks -bool NO`.
+`selftest.sh` turns on a developer-only hook (`defaults write dev.saymuse.Saymuse debugHooks -bool YES`).
+Turn it off afterwards with `defaults write dev.saymuse.Saymuse debugHooks -bool NO`.
 
-Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
+Logs: `log stream --predicate 'subsystem == "dev.saymuse.Saymuse"'`.
 
 ## Privacy
 
 - Audio is processed on your Mac and is not stored.
-- Your dictionary, snippets and styles stay in `personalization.json`, and what Murmur learned in `learning.json`, both on this Mac.
-- History (last 25 dictations) is saved in `~/Library/Application Support/Murmur/history.json`. You can clear it in Settings.
+- Your dictionary, snippets and styles stay in `personalization.json`, and what Saymuse learned in `learning.json`, both on this Mac.
+- History (last 25 dictations) is saved in `~/Library/Application Support/Saymuse/history.json`. You can clear it in Settings.
 - Network access is limited to the one-time model download and, if you choose the Claude engine, transcript text sent to the Claude API. The Ollama engine runs on `127.0.0.1` only.
 
 ## Known limitations
 
-- Names the speech model hasn't heard of come out wrong ("Murmur" → "Marmar", "Claude" →
+- Names the speech model hasn't heard of come out wrong ("Saymuse" → "Say muse", "Claude" →
   "cloud") until you add them to your Dictionary. The Dictionary both steers recognition and
   replaces known mis-hearings.
 - Whisper's Base model can transcribe the same audio slightly differently from run to run (for
   example punctuation, or "Um" heard as "Arm"). The Small model is more consistent and better
-  with names and accents, at the cost of a longer load when Murmur starts.
+  with names and accents, at the cost of a longer load when Saymuse starts.
 - The cleanup can't fix words Whisper misheard ("washed" → "watched"). Add names and unusual
   words to your Dictionary, or try the Small speech model.
 - The 3B local models occasionally keep a self-correction ("at 4. No wait, at 4") or turn a

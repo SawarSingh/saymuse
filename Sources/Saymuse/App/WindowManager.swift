@@ -11,7 +11,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showSettings() {
         if settingsWindow == nil {
-            settingsWindow = makeWindow(title: "Murmur Settings", size: NSSize(width: 760, height: 540),
+            settingsWindow = makeWindow(title: "Saymuse Settings", size: NSSize(width: 760, height: 540),
                                         root: SettingsView())
         }
         present(settingsWindow!)
@@ -19,7 +19,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showOnboarding() {
         if onboardingWindow == nil {
-            onboardingWindow = makeWindow(title: "Welcome to Murmur", size: NSSize(width: 560, height: 600),
+            onboardingWindow = makeWindow(title: "Welcome to Saymuse", size: NSSize(width: 560, height: 600),
                                           root: OnboardingView(onFinish: { [weak self] in self?.closeOnboarding() }))
         }
         Permissions.shared.startPolling()

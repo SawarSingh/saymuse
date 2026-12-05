@@ -1,7 +1,7 @@
 import AppKit
 
-/// What Murmur has picked up from how you use it, saved locally in
-/// ~/Library/Application Support/Murmur/learning.json. Only counts, short example pairs and
+/// What Saymuse has picked up from how you use it, saved locally in
+/// ~/Library/Application Support/Saymuse/learning.json. Only counts, short example pairs and
 /// small style tallies are stored, never full fields from other apps.
 @MainActor
 final class LearningStore: ObservableObject {

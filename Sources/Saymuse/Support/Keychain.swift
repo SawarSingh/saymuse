@@ -3,7 +3,7 @@ import Security
 
 /// Stores the Anthropic API key in the login Keychain. Nothing is written to disk or the repo.
 enum Keychain {
-    private static let service = "dev.murmur.Murmur"
+    private static let service = "dev.saymuse.Saymuse"
     private static let account = "anthropic-api-key"
 
     static var apiKey: String? {
@@ -31,7 +31,7 @@ enum Keychain {
             var add = baseQuery
             add[kSecValueData as String] = data
             add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-            add[kSecAttrLabel as String] = "Murmur – Anthropic API key"
+            add[kSecAttrLabel as String] = "Saymuse – Anthropic API key"
             return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
         }
         return status == errSecSuccess

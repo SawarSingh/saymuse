@@ -1,5 +1,5 @@
 import XCTest
-@testable import Murmur
+@testable import Saymuse
 
 final class TextRulesTests: XCTestCase {
     // MARK: Vocabulary
@@ -271,7 +271,7 @@ final class TitleCaseTests: XCTestCase {
     }
 
     func testLeavesNormalTextAlone() {
-        let normal = "Please ask Jaskaran to send the Murmur build to Harpreet before the demo."
+        let normal = "Please ask Jaskaran to send the Saymuse build to Harpreet before the demo."
         XCTAssertEqual(TextRules.fixTitleCase(normal), normal)
     }
 }

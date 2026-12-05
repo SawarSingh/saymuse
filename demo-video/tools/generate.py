@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generates the Murmur demo scenes (HyperFrames). Run: python3 gen.py <project dir>"""
+"""Generates the Saymuse demo scenes (HyperFrames). Run: python3 gen.py <project dir>"""
 import json, os, sys
 
 OUT = sys.argv[1]
 W, H = 1920, 1200
-INK, LILAC, CORAL = "#16141F", "#8B7CF6", "#F59E8B"   # Murmur's own colours: the pill and icon only
+INK, LILAC, CORAL = "#16141F", "#8B7CF6", "#F59E8B"   # Saymuse's own colours: the pill and icon only
 BG, FG, MUTED_FG, BORDER, CARD, MUTED = "#020808", "#F4FBFB", "#9BB1B4", "#173036", "#071113", "#0D1C1F"   # portfolio theme
 ACCENT, ACCENT2 = "#0CE3FF", "#590CFF"
 GRAD = "linear-gradient(100deg, #B0FFFA 0%, #0CE3FF 45%, #A78BFA 100%)"   # the portfolio's .gradient-text
@@ -386,7 +386,7 @@ def s5():
 """
     body = "\n".join([
         f'<div id="{p}-claim">Private dictation for <span class="grad">any Mac app.</span></div>',
-        f'<div id="{p}-lock"><img id="{p}-icon" src="assets/murmur-icon.png" alt="Murmur icon"/><div id="{p}-word">Murmur</div></div>',
+        f'<div id="{p}-lock"><img id="{p}-icon" src="assets/saymuse-icon.png" alt="Saymuse icon"/><div id="{p}-word">Saymuse</div></div>',
         f'<div id="{p}-cta"><span>Free</span> · on-device · works offline</div>',
         pills(p, [wave_pill(p)]),
     ])
@@ -502,7 +502,7 @@ desk = f"""<template>
   </style>
   <div id="root" data-composition-id="desk" data-width="{W}" data-height="{H}" data-no-timeline>
     <div id="menubar" data-layout-ignore><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span>
-      <svg viewBox="0 0 22 16" aria-label="Murmur menu bar icon">{menu_icon}</svg><span>Fri 5 Dec 10:41</span></div>
+      <svg viewBox="0 0 22 16" aria-label="Saymuse menu bar icon">{menu_icon}</svg><span>Fri 5 Dec 10:41</span></div>
   </div>
 </template>
 """

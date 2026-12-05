@@ -2,14 +2,14 @@ import AppKit
 import ApplicationServices
 
 /// Developer-only end-to-end check, off by default. Enable with
-///   defaults write dev.murmur.Murmur debugHooks -bool YES
-/// then post the distributed notification `dev.murmur.selftest` (see scripts/selftest.sh).
-/// Murmur behaves as if the hotkey were held for `seconds`, runs the normal pipeline into the
+///   defaults write dev.saymuse.Saymuse debugHooks -bool YES
+/// then post the distributed notification `dev.saymuse.selftest` (see scripts/selftest.sh).
+/// Saymuse behaves as if the hotkey were held for `seconds`, runs the normal pipeline into the
 /// frontmost app, then reads the focused text field back via Accessibility and writes the
-/// result to ~/Library/Application Support/Murmur/selftest.json.
+/// result to ~/Library/Application Support/Saymuse/selftest.json.
 @MainActor
 enum SelfTest {
-    static let notification = Notification.Name("dev.murmur.selftest")
+    static let notification = Notification.Name("dev.saymuse.selftest")
     static var resultURL: URL { AppPaths.support.appendingPathComponent("selftest.json") }
 
     static func install() {

@@ -5,7 +5,7 @@ enum StyleSignal: String, Codable, CaseIterable {
     case droppedFinalPeriod, addedFinalPeriod, lowercasedStart, capitalizedStart
 }
 
-/// Pure functions behind Murmur's learning. Kept free of UI and storage so they're testable.
+/// Pure functions behind Saymuse's learning. Kept free of UI and storage so they're testable.
 extension TextRules {
     // MARK: Diffing an edit
 

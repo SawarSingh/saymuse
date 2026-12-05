@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds Murmur.app into ./build. Usage:
-#   scripts/build-app.sh            # release build → build/Murmur.app
+# Builds Saymuse.app into ./build. Usage:
+#   scripts/build-app.sh            # release build → build/Saymuse.app
 #   scripts/build-app.sh --install  # …and copy it to /Applications (or ~/Applications)
 #   scripts/build-app.sh --debug    # faster debug build
 #
-# Signing: uses $MURMUR_SIGN_IDENTITY if set, else the first "Apple Development" identity in
+# Signing: uses $SAYMUSE_SIGN_IDENTITY if set, else the first "Apple Development" identity in
 # your keychain, else ad-hoc. A stable identity keeps macOS's Microphone/Accessibility grants
 # across rebuilds; with ad-hoc signing you'll need to re-grant Accessibility after each build.
 set -euo pipefail
@@ -22,16 +22,16 @@ done
 
 echo "▸ swift build -c $CONFIG"
 swift build -c "$CONFIG" --arch arm64
-BIN="$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)/Murmur"
+BIN="$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)/Saymuse"
 
-APP=build/Murmur.app
+APP=build/Saymuse.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Murmur"
+cp "$BIN" "$APP/Contents/MacOS/Saymuse"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-IDENTITY="${MURMUR_SIGN_IDENTITY:-}"
+IDENTITY="${SAYMUSE_SIGN_IDENTITY:-}"
 if [[ -z "$IDENTITY" ]]; then
   IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')"
 fi
@@ -49,8 +49,8 @@ if [[ $INSTALL == 1 ]]; then
   DEST=/Applications
   [[ -w $DEST ]] || DEST="$HOME/Applications"
   mkdir -p "$DEST"
-  pkill -x Murmur 2>/dev/null || true
-  rm -rf "$DEST/Murmur.app"
+  pkill -x Saymuse 2>/dev/null || true
+  rm -rf "$DEST/Saymuse.app"
   cp -R "$APP" "$DEST/"
-  echo "▸ installed $DEST/Murmur.app"
+  echo "▸ installed $DEST/Saymuse.app"
 fi

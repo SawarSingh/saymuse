@@ -7,7 +7,7 @@ enum Brand {
     static let coral = Color(red: 0.961, green: 0.62, blue: 0.545)       // #F59E8B
     static let gradient = LinearGradient(colors: [lilac, coral], startPoint: .leading, endPoint: .trailing)
 
-    /// Bar heights of the Murmur mark: a waveform with two crests, like a soft "m".
+    /// Bar heights of the Saymuse mark: a waveform with two crests.
     static let markBars: [CGFloat] = [0.42, 0.78, 1.0, 0.55, 0.92, 0.7, 0.36]
 
     /// Menu bar icon, drawn as a template image so it adapts to light/dark menu bars.
@@ -34,8 +34,8 @@ enum Brand {
     }
 }
 
-/// The Murmur mark as a SwiftUI view (used in onboarding and settings headers).
-struct MurmurMark: View {
+/// The Saymuse mark as a SwiftUI view (used in onboarding and settings headers).
+struct SaymuseMark: View {
     var size: CGFloat = 64
 
     var body: some View {

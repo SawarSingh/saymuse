@@ -54,8 +54,8 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 18) {
-            MurmurMark(size: 96)
-            Text("Murmur").font(.system(size: 34, weight: .bold, design: .rounded))
+            SaymuseMark(size: 96)
+            Text("Saymuse").font(.system(size: 34, weight: .bold, design: .rounded))
             Text("Hold a key, say it, let go.\nYour words appear in whatever app you're typing in.")
                 .multilineTextAlignment(.center).font(.title3).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 12) {
@@ -70,12 +70,12 @@ struct OnboardingView: View {
     private var permissionsStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Two permissions").font(.title.bold())
-            Text("Murmur needs these to listen while you hold the key and to type the result for you.")
+            Text("Saymuse needs these to listen while you hold the key and to type the result for you.")
                 .foregroundStyle(.secondary)
 
             PermissionCard(
                 icon: "mic.fill", title: "Microphone",
-                why: "To hear you while you hold the dictation key. Murmur only records while the key is held.",
+                why: "To hear you while you hold the dictation key. Saymuse only records while the key is held.",
                 granted: permissions.microphone == .authorized,
                 denied: permissions.microphone == .denied || permissions.microphone == .restricted,
                 buttonTitle: permissions.microphone == .notDetermined ? "Allow Microphone" : "Open Settings",
@@ -83,14 +83,14 @@ struct OnboardingView: View {
 
             PermissionCard(
                 icon: "accessibility", title: "Accessibility",
-                why: "To notice the dictation key in other apps and paste the text into the field you're typing in. Murmur doesn't read your screen or keystrokes.",
+                why: "To notice the dictation key in other apps and paste the text into the field you're typing in. Saymuse doesn't read your screen or keystrokes.",
                 granted: permissions.accessibility,
                 denied: false,
                 buttonTitle: "Open Accessibility Settings",
                 action: permissions.requestAccessibility)
 
             if !permissions.accessibility {
-                Text("In System Settings › Privacy & Security › Accessibility, switch on Murmur. This page updates automatically.")
+                Text("In System Settings › Privacy & Security › Accessibility, switch on Saymuse. This page updates automatically.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -99,7 +99,7 @@ struct OnboardingView: View {
     private var modelStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Speech model").font(.title.bold())
-            Text("Murmur uses OpenAI's Whisper model, running locally through Core ML. It downloads once (\(WhisperModelOption.named(Prefs.model).size)) and then works offline.")
+            Text("Saymuse uses OpenAI's Whisper model, running locally through Core ML. It downloads once (\(WhisperModelOption.named(Prefs.model).size)) and then works offline.")
                 .foregroundStyle(.secondary)
             GroupBox {
                 ModelStatusRow(status: controller.modelStatus).padding(6)
@@ -148,7 +148,7 @@ private struct TryItStep: View {
             if choice == .fn && !permissions.fnKeyDoesNothing {
                 FnKeyWarning()
             }
-            Text("Change the key any time in Settings, which you can open from the Murmur icon in the menu bar.")
+            Text("Change the key any time in Settings, which you can open from the Saymuse icon in the menu bar.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear { focused = true }
@@ -218,7 +218,7 @@ private struct PermissionCard: View {
                 } else {
                     Button(buttonTitle, action: action).controlSize(.regular)
                     if denied {
-                        Text("Access was denied earlier – turn Murmur on in System Settings.").font(.caption).foregroundStyle(.orange)
+                        Text("Access was denied earlier – turn Saymuse on in System Settings.").font(.caption).foregroundStyle(.orange)
                     }
                 }
             }

@@ -32,7 +32,7 @@ enum Tone: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// A word or name Murmur should always spell your way. `misheard` holds spellings the speech
+/// A word or name Saymuse should always spell your way. `misheard` holds spellings the speech
 /// model produced instead, which are replaced automatically (learned from your corrections or added by hand).
 struct VocabularyEntry: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -42,7 +42,7 @@ struct VocabularyEntry: Codable, Identifiable, Equatable {
     var added = Date()
 }
 
-/// Say the trigger phrase on its own and Murmur types the expansion instead.
+/// Say the trigger phrase on its own and Saymuse types the expansion instead.
 struct Snippet: Codable, Identifiable, Equatable {
     var id = UUID()
     var trigger: String
@@ -310,7 +310,7 @@ enum TextRules {
 
     // MARK: Learning from corrections
 
-    /// Looks at how the user edited a field right after Murmur typed into it. If they replaced
+    /// Looks at how the user edited a field right after Saymuse typed into it. If they replaced
     /// a word or short phrase *inside the dictated text* with a similar-looking one (fixing a
     /// misheard name, say), returns (what was heard, what they meant).
     static func correction(inserted: String, before: String, after: String,
@@ -332,7 +332,7 @@ enum TextRules {
         let corrected = String(a[p..<(a.count - s)]).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         guard !heard.isEmpty, !corrected.isEmpty, heard != corrected else { return nil }
 
-        // The edit must fall inside the text Murmur inserted.
+        // The edit must fall inside the text Saymuse inserted.
         let trimmedInsert = inserted.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedInsert.isEmpty, let range = before.range(of: trimmedInsert, options: .backwards) else { return nil }
         let start = before.distance(from: before.startIndex, to: range.lowerBound)

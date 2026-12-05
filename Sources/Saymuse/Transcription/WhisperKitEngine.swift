@@ -2,7 +2,7 @@ import Foundation
 import WhisperKit
 
 /// On-device transcription with WhisperKit (Core ML Whisper models from Hugging Face).
-/// The model downloads to ~/Library/Application Support/Murmur/Models on first use, then works offline.
+/// The model downloads to ~/Library/Application Support/Saymuse/Models on first use, then works offline.
 final actor WhisperKitEngine: TranscriptionEngine {
     nonisolated let variant: String
     nonisolated var displayName: String { WhisperModelOption.named(variant).name }

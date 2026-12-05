@@ -1,4 +1,4 @@
-// Renders Murmur's app icon (Resources/AppIcon.icns). Run: swift scripts/make-icon.swift
+// Renders Saymuse's app icon (Resources/AppIcon.icns). Run: swift scripts/make-icon.swift
 import AppKit
 
 let bars: [CGFloat] = [0.42, 0.78, 1.0, 0.55, 0.92, 0.7, 0.36]   // keep in sync with Brand.markBars
@@ -60,7 +60,7 @@ func render(_ px: Int) -> Data {
 
 let fm = FileManager.default
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
-let iconset = fm.temporaryDirectory.appendingPathComponent("Murmur.iconset")
+let iconset = fm.temporaryDirectory.appendingPathComponent("Saymuse.iconset")
 try? fm.removeItem(at: iconset)
 try! fm.createDirectory(at: iconset, withIntermediateDirectories: true)
 for base in [16, 32, 128, 256, 512] {

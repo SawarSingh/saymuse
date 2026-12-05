@@ -1,7 +1,7 @@
 import Foundation
 
 /// Your dictionary, snippets and per-app styles, saved locally in
-/// ~/Library/Application Support/Murmur/personalization.json.
+/// ~/Library/Application Support/Saymuse/personalization.json.
 @MainActor
 final class PersonalizationStore: ObservableObject {
     static let shared = PersonalizationStore()

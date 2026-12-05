@@ -1,6 +1,6 @@
 import AppKit
 
-// `Murmur --transcribe <audio file> [--model base.en]` transcribes a file and exits.
+// `Saymuse --transcribe <audio file> [--model base.en]` transcribes a file and exits.
 // Handy for checking the speech model from the command line without the UI.
 let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count {
@@ -31,7 +31,7 @@ if let i = args.firstIndex(of: "--transcribe"), i + 1 < args.count {
     RunLoop.main.run()
 }
 
-// `Murmur --cleanup-local "um some text" [--ollama-model qwen2.5:3b]` runs the filler remover and
+// `Saymuse --cleanup-local "um some text" [--ollama-model qwen2.5:3b]` runs the filler remover and
 // the local (Ollama) cleanup and prints the result with timing.
 if let i = args.firstIndex(of: "--cleanup-local"), i + 1 < args.count {
     let text = args[i + 1]
@@ -53,12 +53,12 @@ if let i = args.firstIndex(of: "--cleanup-local"), i + 1 < args.count {
     RunLoop.main.run()
 }
 
-// `Murmur --cleanup "um some text"` runs the Claude cleanup pass on text and prints the result.
-// Uses $ANTHROPIC_API_KEY if set, otherwise the key saved in Murmur's Keychain item.
+// `Saymuse --cleanup "um some text"` runs the Claude cleanup pass on text and prints the result.
+// Uses $ANTHROPIC_API_KEY if set, otherwise the key saved in Saymuse's Keychain item.
 if let i = args.firstIndex(of: "--cleanup"), i + 1 < args.count {
     let text = args[i + 1]
     guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] ?? Keychain.apiKey else {
-        FileHandle.standardError.write("No API key: set ANTHROPIC_API_KEY or save one in Murmur › Settings › Cleanup.\n".data(using: .utf8)!)
+        FileHandle.standardError.write("No API key: set ANTHROPIC_API_KEY or save one in Saymuse › Settings › Cleanup.\n".data(using: .utf8)!)
         exit(1)
     }
     Task {
@@ -72,6 +72,8 @@ if let i = args.firstIndex(of: "--cleanup"), i + 1 < args.count {
     }
     RunLoop.main.run()
 }
+
+LegacyMigration.runIfNeeded()
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared

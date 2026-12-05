@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 
 /// After a dictation, watches the text field it went into for a few minutes to learn from how
-/// you edit what Murmur typed:
+/// you edit what Saymuse typed:
 /// - fixing a misheard word ("Shawn" → "Sean") adds it to your dictionary,
 /// - removing the final period or lowercasing the start nudges that kind of app's style,
 /// - the text as you left it becomes an example of your writing for the cleanup model.

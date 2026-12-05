@@ -2,7 +2,7 @@ import Foundation
 
 /// Anything that turns 16 kHz mono audio into text.
 ///
-/// Murmur ships with an on-device engine (`WhisperKitEngine`). A cloud speech-to-text
+/// Saymuse ships with an on-device engine (`WhisperKitEngine`). A cloud speech-to-text
 /// provider can be added later by conforming a new type to this protocol and returning it
 /// from `TranscriptionEngines.make(for:)` – the dictation pipeline doesn't care where text comes from.
 protocol TranscriptionEngine: AnyObject, Sendable {

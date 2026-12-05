@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = Brand.menuBarImage(active: false)
-        statusItem.button?.toolTip = "Murmur"
+        statusItem.button?.toolTip = "Saymuse"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -77,16 +77,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(item("Setup Guide…", #selector(showOnboarding)))
         menu.addItem(.separator())
-        menu.addItem(item("Quit Murmur", #selector(quit), key: "q"))
+        menu.addItem(item("Quit Saymuse", #selector(quit), key: "q"))
     }
 
     private func statusLine() -> String {
-        if !Permissions.shared.allGranted { return "Murmur — permissions needed" }
+        if !Permissions.shared.allGranted { return "Saymuse — permissions needed" }
         switch controller.phase {
         case .recording: return controller.mode == .handsFree ? "Listening (hands-free)…" : "Listening…"
         case .transcribing: return "Transcribing…"
         case .polishing: return "Polishing…"
-        case .idle: return "Murmur — \(controller.modelStatus.label)"
+        case .idle: return "Saymuse — \(controller.modelStatus.label)"
         }
     }
 

@@ -70,13 +70,13 @@ enum OllamaCleanup {
             } catch OllamaError.rejected(let reason) {
                 // Keep this piece as spoken (tidied by hand) rather than lose or change it.
                 Log.cleanup.notice("Kept a piece as spoken: \(reason)")
-                if ProcessInfo.processInfo.environment["MURMUR_DEBUG_CHUNKS"] != nil {
+                if ProcessInfo.processInfo.environment["SAYMUSE_DEBUG_CHUNKS"] != nil {
                     FileHandle.standardError.write("  (rejected: \(reason))\n".data(using: .utf8)!)
                 }
                 results.append(TextRules.minimalTidy(piece))
             }
         }
-        if ProcessInfo.processInfo.environment["MURMUR_DEBUG_CHUNKS"] != nil {
+        if ProcessInfo.processInfo.environment["SAYMUSE_DEBUG_CHUNKS"] != nil {
             for (piece, result) in zip(pieces, results) {
                 FileHandle.standardError.write("· \(piece)\n  → \(result)\n".data(using: .utf8)!)
             }

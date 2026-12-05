@@ -1,6 +1,6 @@
 import AppKit
 
-/// The push-to-talk keys Murmur supports. All are "hold" keys: press to start, release to finish.
+/// The push-to-talk keys Saymuse supports. All are "hold" keys: press to start, release to finish.
 enum HotkeyChoice: String, CaseIterable, Identifiable {
     case fn, rightOption, rightCommand, controlOption
 

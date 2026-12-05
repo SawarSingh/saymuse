@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import ApplicationServices
 
-/// Tracks the two permissions Murmur needs and refreshes while a window that shows them is open.
+/// Tracks the two permissions Saymuse needs and refreshes while a window that shows them is open.
 @MainActor
 final class Permissions: ObservableObject {
     static let shared = Permissions()
@@ -66,7 +66,7 @@ final class Permissions: ObservableObject {
     }
 
     /// System Settings › Keyboard › "Press 🌐 key to". 0 means "Do Nothing"; anything else
-    /// (emoji picker, dictation, input source) will fire alongside Murmur's fn hotkey.
+    /// (emoji picker, dictation, input source) will fire alongside Saymuse's fn hotkey.
     private static func readFnKeyDoesNothing() -> Bool {
         let value = CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString)
         return (value as? Int) == 0

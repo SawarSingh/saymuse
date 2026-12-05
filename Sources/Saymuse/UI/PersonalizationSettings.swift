@@ -26,10 +26,10 @@ struct DictionarySettings: View {
                     Button("Forget Everything Learned…", role: .destructive) { confirmForget = true }
                 }
             } header: { Text("Learning") } footer: {
-                Text("For 3 minutes after each dictation, Murmur notices how you edit the text it typed: fixing a word teaches it the spelling (a bigger change counts once you've made it 3 times), removing the final period or lowercasing the start 3 times changes that kind of app's style, and the final text becomes an example the cleanup model imitates. It reads only that one field and keeps everything on this Mac.")
+                Text("For 3 minutes after each dictation, Saymuse notices how you edit the text it typed: fixing a word teaches it the spelling (a bigger change counts once you've made it 3 times), removing the final period or lowercasing the start 3 times changes that kind of app's style, and the final text becomes an example the cleanup model imitates. It reads only that one field and keeps everything on this Mac.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            .confirmationDialog("Forget everything Murmur learned?", isPresented: $confirmForget) {
+            .confirmationDialog("Forget everything Saymuse learned?", isPresented: $confirmForget) {
                 Button("Forget", role: .destructive) { learning.forgetEverything() }
             } message: {
                 Text("Removes learned words, word suggestions, style tallies and writing examples. Words you added yourself and your style choices stay.")
@@ -58,7 +58,7 @@ struct DictionarySettings: View {
                     .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 Toggle("Learn from my corrections", isOn: $learnCorrections)
-                Text("When you fix a misheard word right after dictating (“Shawn” → “Sean”), Murmur adds it here. It only looks at the field it just typed into, for under a minute.")
+                Text("When you fix a misheard word right after dictating (“Shawn” → “Sean”), Saymuse adds it here. It only looks at the field it just typed into, for under a minute.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Add to your dictionary") } footer: {
                 Text("Dictionary words guide the speech model and the Claude cleanup, and “often heard as” spellings are replaced automatically.")
@@ -144,7 +144,7 @@ struct SnippetSettings: View {
                     .disabled(TextRules.normalized(trigger).isEmpty || expansion.isEmpty)
                 }
             } header: { Text("New snippet") } footer: {
-                Text("Dictate just the trigger phrase and Murmur types the snippet: addresses, links, sign-offs, canned replies.")
+                Text("Dictate just the trigger phrase and Saymuse types the snippet: addresses, links, sign-offs, canned replies.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -196,7 +196,7 @@ struct StyleSettings: View {
                     .padding(.vertical, 2)
                 }
             } header: { Text("Writing style by app") } footer: {
-                Text("Murmur checks which app you're dictating into (and, in a browser, which site) and formats the text to match. Casual drops the final period; Very casual also starts sentences in lowercase. With Claude cleanup on, the style also guides how the text is polished.")
+                Text("Saymuse checks which app you're dictating into (and, in a browser, which site) and formats the text to match. Casual drops the final period; Very casual also starts sentences in lowercase. With Claude cleanup on, the style also guides how the text is polished.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

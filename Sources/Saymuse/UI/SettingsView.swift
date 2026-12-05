@@ -36,7 +36,7 @@ private struct GeneralSettings: View {
                 Toggle("Double-tap for hands-free dictation", isOn: $doubleTap)
                 Text(doubleTap
                      ? "Hold the key, speak, and let go. Or double-tap it to keep listening without holding, then tap once more to finish. Esc cancels."
-                     : "Hold the key, speak, and let go. Murmur types what you said into the focused text field. Esc cancels.")
+                     : "Hold the key, speak, and let go. Saymuse types what you said into the focused text field. Esc cancels.")
                     .font(.callout).foregroundStyle(.secondary)
                 if hotkey == HotkeyChoice.fn.rawValue && !permissions.fnKeyDoesNothing {
                     FnKeyWarning()
@@ -44,7 +44,7 @@ private struct GeneralSettings: View {
             } header: { Text("Shortcut") }
 
             Section {
-                Toggle("Launch Murmur at login", isOn: $launchAtLogin)
+                Toggle("Launch Saymuse at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
                         do { try LoginItem.set(newValue); loginError = nil } catch {
                             loginError = error.localizedDescription
@@ -119,7 +119,7 @@ private struct ModelSettings: View {
                 Text(WhisperModelOption.named(model).detail).font(.callout).foregroundStyle(.secondary)
                 ModelStatusRow(status: controller.modelStatus)
             } header: { Text("On-device transcription") } footer: {
-                Text("Speech is transcribed on your Mac with Whisper (via WhisperKit). Audio never leaves your computer. Models download once from Hugging Face and are stored in ~/Library/Application Support/Murmur/Models.")
+                Text("Speech is transcribed on your Mac with Whisper (via WhisperKit). Audio never leaves your computer. Models download once from Hugging Face and are stored in ~/Library/Application Support/Saymuse/Models.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -164,7 +164,7 @@ private struct CleanupSettings: View {
             Section {
                 Toggle("Remove filler sounds (um, uh, er, hmm) and stutters", isOn: $removeFillers)
                 Toggle("Turn spoken lists into bullet points", isOn: $formatLists)
-                Text("Say “first…, second…, third…”, “number one…, number two…”, “step one…” or “bullet point…” and Murmur types a list.")
+                Text("Say “first…, second…, third…”, “number one…, number two…”, “step one…” or “bullet point…” and Saymuse types a list.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Always on, no AI") } footer: {
                 Text("Instant and offline. Words that are only sometimes fillers (“like”, “you know”, “I mean”), false starts and punctuation need the AI cleanup below.")
