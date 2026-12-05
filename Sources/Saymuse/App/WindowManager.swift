@@ -19,7 +19,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showOnboarding() {
         if onboardingWindow == nil {
-            onboardingWindow = makeWindow(title: "Welcome to Saymuse", size: NSSize(width: 560, height: 600),
+            onboardingWindow = makeWindow(title: "Welcome to Saymuse", size: NSSize(width: 560, height: 660),
                                           root: OnboardingView(onFinish: { [weak self] in self?.closeOnboarding() }))
         }
         Permissions.shared.startPolling()

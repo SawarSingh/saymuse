@@ -8,7 +8,7 @@ struct OnboardingView: View {
     @ObservedObject private var controller = DictationController.shared
     @AppStorage(PrefKey.hotkey) private var hotkey = HotkeyChoice.fn.rawValue
 
-    private let steps = ["Welcome", "Permissions", "Speech model", "Try it"]
+    private let steps = ["Welcome", "Permissions", "Speech model", "Tutorial"]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +44,7 @@ struct OnboardingView: View {
             .controlSize(.large)
             .padding(24)
         }
-        .frame(width: 560, height: 600)
+        .frame(width: 560, height: 660)
         .onAppear { permissions.refresh() }
     }
 
@@ -110,48 +110,114 @@ struct OnboardingView: View {
     }
 
     private var tryIt: some View {
-        TryItStep(choice: choice, permissions: permissions, controller: controller)
+        TutorialStep(choice: choice, permissions: permissions, controller: controller)
     }
 }
 
-private struct TryItStep: View {
+/// A short hands-on tutorial: each task ticks itself off when the user actually does it.
+private struct TutorialStep: View {
     let choice: HotkeyChoice
     @ObservedObject var permissions: Permissions
     @ObservedObject var controller: DictationController
+    @ObservedObject private var history = HistoryStore.shared
     @State private var text = ""
     @FocusState private var focused: Bool
 
+    @State private var baseline: UUID?
+    @State private var lastMode: DictationController.RecordingMode = .hold
+    @State private var heldDone = false
+    @State private var handsFreeDone = false
+    @State private var menuDone = false
+
+    private var allDone: Bool { heldDone && handsFreeDone && menuDone }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Try it").font(.title.bold())
-            HStack(spacing: 6) {
-                Text("Click in the box, hold")
-                KeyCap(label: choice.shortLabel)
-                Text("and say something. Let go when you're done.")
-            }
-            .foregroundStyle(.secondary)
-            Text("Want to talk longer? Double-tap \(choice.shortLabel) to dictate hands-free, then tap it again to finish.")
-                .font(.callout).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(allDone ? "You're all set" : "Quick tutorial").font(.title.bold())
+            Text(allDone
+                 ? "That's everything. Saymuse works the same in Mail, Slack, your browser and any other app."
+                 : "Three things to try. Each one ticks itself off when you do it.")
+                .foregroundStyle(.secondary)
+
+            TutorialTask(number: 1, done: heldDone, current: !heldDone,
+                         title: "Hold to dictate",
+                         detail: Text("Click in the practice box, hold \(Text(choice.shortLabel).bold()), say a sentence, then let go."))
+            TutorialTask(number: 2, done: handsFreeDone, current: heldDone && !handsFreeDone,
+                         title: "Talk hands-free",
+                         detail: Text("Double-tap \(Text(choice.shortLabel).bold()) and talk without holding anything. Tap it once more to finish. Esc cancels."))
+            TutorialTask(number: 3, done: menuDone, current: heldDone && handsFreeDone && !menuDone,
+                         title: "Find Saymuse in the menu bar",
+                         detail: Text("\(Image(nsImage: Brand.menuBarImage(active: false))) in the top-right of your screen has Settings, recent dictations and this guide."),
+                         action: menuDone ? nil : ("Got it", { menuDone = true }))
 
             TextEditor(text: $text)
-                .font(.title3)
+                .font(.body)
                 .focused($focused)
                 .scrollContentBackground(.hidden)
-                .padding(10)
+                .padding(8)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .textBackgroundColor)))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Brand.gradient.opacity(focused ? 0.8 : 0.3), lineWidth: 1.5))
-                .frame(height: 150)
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text("Practice box: your words appear here")
+                            .foregroundStyle(.tertiary).padding(.horizontal, 13).padding(.vertical, 8)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .frame(height: 96)
 
             if controller.modelStatus != .ready {
                 ModelStatusRow(status: controller.modelStatus)
-            }
-            if choice == .fn && !permissions.fnKeyDoesNothing {
+            } else if choice == .fn && !permissions.fnKeyDoesNothing {
                 FnKeyWarning()
             }
-            Text("Change the key any time in Settings, which you can open from the Saymuse icon in the menu bar.")
-                .font(.caption).foregroundStyle(.secondary)
         }
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            baseline = history.records.first?.id
+        }
+        // Remember how each recording started, then credit the task when its dictation lands.
+        .onChange(of: controller.phase) { _, phase in
+            if phase == .recording { lastMode = controller.mode }
+        }
+        .onChange(of: history.records.first?.id) { _, newest in
+            guard let newest, newest != baseline else { return }
+            baseline = newest
+            withAnimation(.easeOut(duration: 0.25)) {
+                if lastMode == .handsFree { handsFreeDone = true } else { heldDone = true }
+            }
+        }
+    }
+}
+
+private struct TutorialTask: View {
+    let number: Int
+    let done: Bool
+    let current: Bool
+    let title: String
+    let detail: Text
+    var action: (String, () -> Void)? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                Circle().fill(done ? AnyShapeStyle(Color.green) : current ? AnyShapeStyle(Brand.gradient) : AnyShapeStyle(Color.secondary.opacity(0.2)))
+                if done {
+                    Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+                } else {
+                    Text("\(number)").font(.caption.weight(.bold)).foregroundStyle(current ? .white : .secondary)
+                }
+            }
+            .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline).strikethrough(done, color: .secondary).foregroundStyle(done ? .secondary : .primary)
+                detail.font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let action { Button(action.0, action: action.1).controlSize(.small) }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(current ? Color.accentColor.opacity(0.08) : .clear))
     }
 }
 
