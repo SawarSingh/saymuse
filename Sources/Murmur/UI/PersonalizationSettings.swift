@@ -4,12 +4,48 @@ import SwiftUI
 
 struct DictionarySettings: View {
     @ObservedObject private var store = PersonalizationStore.shared
+    @ObservedObject private var learning = LearningStore.shared
     @AppStorage(PrefKey.learnCorrections) private var learnCorrections = true
+    @AppStorage(PrefKey.suggestWords) private var suggestWords = true
+    @AppStorage(PrefKey.adaptStyle) private var adaptStyle = true
+    @AppStorage(PrefKey.learnFromHistory) private var learnFromHistory = true
     @State private var newWord = ""
     @State private var newMisheard = ""
+    @State private var confirmForget = false
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Learn spellings from my corrections", isOn: $learnCorrections)
+                Toggle("Suggest words I use often", isOn: $suggestWords)
+                Toggle("Adapt each app's style to my edits", isOn: $adaptStyle)
+                Toggle("Learn my writing style from past dictations", isOn: $learnFromHistory)
+                HStack {
+                    Text("\(learning.exampleCount) writing examples saved").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Forget Everything Learned…", role: .destructive) { confirmForget = true }
+                }
+            } header: { Text("Learning") } footer: {
+                Text("For 3 minutes after each dictation, Murmur notices how you edit the text it typed: fixing a word teaches it the spelling (a bigger change counts once you've made it 3 times), removing the final period or lowercasing the start 3 times changes that kind of app's style, and the final text becomes an example the cleanup model imitates. It reads only that one field and keeps everything on this Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .confirmationDialog("Forget everything Murmur learned?", isPresented: $confirmForget) {
+                Button("Forget", role: .destructive) { learning.forgetEverything() }
+            } message: {
+                Text("Removes learned words, word suggestions, style tallies and writing examples. Words you added yourself and your style choices stay.")
+            }
+
+            if suggestWords && !learning.suggestions.isEmpty {
+                Section {
+                    ForEach(learning.suggestions, id: \.word) { suggestion in
+                        SuggestionRow(word: suggestion.word, count: suggestion.count)
+                    }
+                } header: { Text("Suggested from your dictations") } footer: {
+                    Text("Words your Mac's dictionary doesn't know that came up in several dictations. Fix the spelling before adding if it was misheard (e.g. “Olamma” → “Ollama”).")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 HStack {
                     TextField("Word or name, e.g. Kubernetes", text: $newWord)
@@ -60,6 +96,28 @@ struct DictionarySettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct SuggestionRow: View {
+    let word: String
+    let count: Int
+    @State private var spelling: String
+
+    init(word: String, count: Int) {
+        self.word = word
+        self.count = count
+        _spelling = State(initialValue: word)
+    }
+
+    var body: some View {
+        HStack {
+            TextField("Spelling", text: $spelling).frame(maxWidth: 200)
+            Text("heard in \(count) dictations").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Button("Add") { LearningStore.shared.accept(word, as: spelling) }
+            Button("Dismiss") { LearningStore.shared.dismiss(word) }
+        }
     }
 }
 
@@ -131,6 +189,9 @@ struct StyleSettings: View {
                         Text(category.examples).font(.caption).foregroundStyle(.secondary)
                         Text(store.tone(for: category).example)
                             .font(.caption.italic()).foregroundStyle(.secondary)
+                        if let reason = LearningStore.shared.learnedReason(for: category) {
+                            Label(reason, systemImage: "sparkles").font(.caption).foregroundStyle(Brand.lilac)
+                        }
                     }
                     .padding(.vertical, 2)
                 }

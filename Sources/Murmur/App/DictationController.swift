@@ -31,6 +31,8 @@ final class DictationController: ObservableObject {
     private let recorder = AudioRecorder()
     private let hotkey = HotkeyMonitor()
     let corrections = CorrectionWatcher()
+    private var watchedCategory: AppCategory = .other
+    private var watchedSpoken: String?
     private var engine: (any TranscriptionEngine)?
     private var prepareTask: Task<Void, Error>?
     private var recordingStartedAt: Date?
@@ -45,11 +47,28 @@ final class DictationController: ObservableObject {
         hotkey.onPress = { [weak self] in self?.handlePress() }
         hotkey.onRelease = { [weak self] in self?.handleRelease() }
         hotkey.onKeyDown = { [weak self] code, held in self?.handleKeyDown(code, whileHeld: held) }
-        corrections.onLearned = { [weak self] heard, corrected in
-            if PersonalizationStore.shared.learn(heard: heard, corrected: corrected) {
+        corrections.onCorrection = { [weak self] heard, corrected, confident in
+            guard Prefs.learnCorrections else { return }
+            let checker = NSSpellChecker.shared
+            let safe = TextRules.isSafeToLearnImmediately(heard: heard, corrected: corrected) { word in
+                checker.checkSpelling(of: word, startingAt: 0, language: "en", wrap: false,
+                                      inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+            }
+            let learn = (confident && safe) || LearningStore.shared.countRepeatedFix(heard: heard, corrected: corrected)
+            if learn, PersonalizationStore.shared.learn(heard: heard, corrected: corrected) {
                 Log.app.notice("Learned a spelling from a correction")
                 self?.indicator.flash("Learned “\(corrected)”")
             }
+        }
+        corrections.onStyleSignal = { [weak self] signal in
+            guard let self else { return }
+            if let tone = LearningStore.shared.record(signal, in: self.watchedCategory) {
+                self.indicator.flash("\(self.watchedCategory.title): now \(tone.title.lowercased())")
+            }
+        }
+        corrections.onFinished = { [weak self] written in
+            guard let self, let written, let spoken = self.watchedSpoken else { return }
+            LearningStore.shared.remember(spoken: spoken, written: written, category: self.watchedCategory)
         }
         hotkey.choice = Prefs.hotkey
         hotkey.start()
@@ -292,11 +311,14 @@ final class DictationController: ObservableObject {
 
             var finalText = raw
             var cleaned = false
+            var snippetUsed = false
             if let snippet = TextRules.matchSnippet(raw, personal.snippets) {
                 finalText = snippet.expansion
+                snippetUsed = true
             } else {
                 let ctx = CleanupService.Context(appName: context.appName, category: context.category,
-                                                 tone: tone, vocabulary: personal.vocabularyWords)
+                                                 tone: tone, vocabulary: personal.vocabularyWords,
+                                                 examples: LearningStore.shared.examples(for: context.category))
                 if let polished = await polish(raw, context: ctx) {
                     finalText = TextRules.applyVocabulary(polished, personal.vocabulary)
                     cleaned = true
@@ -307,7 +329,13 @@ final class DictationController: ObservableObject {
             indicator.hide()
             Log.app.notice("Inserting \(finalText.count) characters (cleaned: \(cleaned), tone: \(tone.rawValue))")
             TextInserter.insert(finalText + (Prefs.trailingSpace ? " " : ""))
-            if Prefs.learnCorrections && AXIsProcessTrusted() { corrections.watch(insertedText: finalText) }
+            LearningStore.shared.observe(dictation: finalText)
+            let learning = Prefs.learnCorrections || Prefs.adaptStyle || Prefs.learnFromHistory
+            if learning && AXIsProcessTrusted() {
+                watchedCategory = context.category
+                watchedSpoken = (cleaned && snippetUsed == false) ? raw : nil
+                corrections.watch(insertedText: finalText)
+            }
             HistoryStore.shared.add(DictationRecord(
                 date: Date(), rawText: raw, finalText: finalText, appName: context.appName,
                 cleaned: cleaned, duration: duration))

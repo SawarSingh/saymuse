@@ -48,6 +48,8 @@ enum CleanupService {
         var category: AppCategory = .other
         var tone: Tone = .formal
         var vocabulary: [String] = []
+        /// Past dictations in this kind of app, as the user ended up writing them.
+        var examples: [(spoken: String, written: String)] = []
     }
 
     static func clean(_ transcript: String, apiKey: String, context: Context = Context()) async throws -> String {
@@ -91,12 +93,16 @@ enum CleanupService {
         return text
     }
 
-    static func userMessage(_ transcript: String, _ context: Context) -> String {
+    static func userMessage(_ transcript: String, _ context: Context, includeExamples: Bool = true) -> String {
         var parts: [String] = []
         let app = context.appName.map { "\($0) (\(context.category.title.lowercased()))" } ?? context.category.title
         parts.append("<context>\nApp: \(app)\nStyle: \(context.tone.title). \(context.tone.promptGuidance)\n</context>")
         if !context.vocabulary.isEmpty {
             parts.append("<vocabulary>\n\(context.vocabulary.prefix(100).joined(separator: ", "))\n</vocabulary>")
+        }
+        if includeExamples, !context.examples.isEmpty {
+            let shown = context.examples.map { "Spoken: \($0.spoken)\nWritten: \($0.written)" }.joined(separator: "\n\n")
+            parts.append("<user_examples>\nHow this user ended up writing earlier dictations in this kind of app. Match their punctuation, capitalization and phrasing habits; never copy their content.\n\n\(shown)\n</user_examples>")
         }
         parts.append("<transcript>\n\(transcript)\n</transcript>")
         return parts.joined(separator: "\n\n")

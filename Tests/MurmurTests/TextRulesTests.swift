@@ -185,3 +185,69 @@ final class LongDictationTests: XCTestCase {
         XCTAssertEqual(TextRules.minimalTidy("Is it done?"), "Is it done?")
     }
 }
+
+final class LearningRulesTests: XCTestCase {
+    let inserted = "Sounds good, see you at 4."
+
+    func testDetectsDroppedFinalPeriod() {
+        let before = "Me: " + inserted + " "
+        XCTAssertEqual(TextRules.styleSignal(inserted: inserted, before: before, after: "Me: Sounds good, see you at 4 "), .droppedFinalPeriod)
+    }
+
+    func testDetectsLowercasedStart() {
+        XCTAssertEqual(TextRules.styleSignal(inserted: inserted, before: inserted, after: "sounds good, see you at 4."), .lowercasedStart)
+    }
+
+    func testDetectsAddedFinalPeriod() {
+        let casual = "see you at 4"
+        XCTAssertEqual(TextRules.styleSignal(inserted: casual, before: casual + " ", after: casual + ". "), .addedFinalPeriod)
+    }
+
+    func testWordFixIsNotAStyleSignal() {
+        XCTAssertNil(TextRules.styleSignal(inserted: inserted, before: inserted, after: "Sounds great, see you at 4."))
+    }
+
+    func testFollowsEditedInsertion() {
+        let before = "Hi! " + inserted + " Bye"
+        XCTAssertEqual(TextRules.editedInsertion(inserted: inserted, before: before, after: "Hi! Sounds great, see you at 4. Bye"),
+                       "Sounds great, see you at 4.")
+        // An edit outside the dictation can't be attributed to it.
+        XCTAssertNil(TextRules.editedInsertion(inserted: inserted, before: before, after: "Hey! " + inserted + " Bye"))
+    }
+
+    func testToneLearningNeedsThreeConsistentEdits() {
+        XCTAssertNil(TextRules.learnedTone(votes: [.droppedFinalPeriod: 2], current: .formal))
+        XCTAssertEqual(TextRules.learnedTone(votes: [.droppedFinalPeriod: 3], current: .formal), .casual)
+        XCTAssertNil(TextRules.learnedTone(votes: [.droppedFinalPeriod: 3, .addedFinalPeriod: 3], current: .formal))
+        XCTAssertEqual(TextRules.learnedTone(votes: [.lowercasedStart: 3], current: .casual), .veryCasual)
+        XCTAssertEqual(TextRules.learnedTone(votes: [.addedFinalPeriod: 3], current: .casual), .formal)
+        XCTAssertNil(TextRules.learnedTone(votes: [.droppedFinalPeriod: 4], current: .casual))
+    }
+
+    func testFindsUnfamiliarWords() {
+        let known: Set<String> = ["the", "and", "then", "had", "some", "with", "breakfast", "papaya", "went", "to", "shop"]
+        let words = TextRules.unfamiliarWords(in: "Then I had papaya and some roti with sabji, then went to the presswala shop.") {
+            known.contains($0.lowercased())
+        }
+        XCTAssertEqual(words, ["roti", "sabji", "presswala"])
+    }
+
+    func testSkipsTitleCasedTranscripts() {
+        XCTAssertTrue(TextRules.unfamiliarWords(in: "So I Was Thinking Like We Could Move The Demo") { _ in false }.isEmpty)
+    }
+
+    func testRepeatedFixCandidateAllowsBiggerChanges() {
+        let text = "Meet me tomorrow."
+        XCTAssertNil(TextRules.correction(inserted: text, before: text, after: "Meet me Monday."))
+        XCTAssertEqual(TextRules.repeatedFixCandidate(inserted: text, before: text, after: "Meet me Monday.")?.corrected, "Monday")
+    }
+
+    func testOnlyUnfamiliarWordFixesAreLearnedImmediately() {
+        let known: Set<String> = ["monday", "friday", "watched", "washed", "open", "code"]
+        let isKnown = { (w: String) in known.contains(w.lowercased()) }
+        XCTAssertFalse(TextRules.isSafeToLearnImmediately(heard: "Monday", corrected: "Friday", isKnown: isKnown))
+        XCTAssertFalse(TextRules.isSafeToLearnImmediately(heard: "watched", corrected: "washed", isKnown: isKnown))
+        XCTAssertTrue(TextRules.isSafeToLearnImmediately(heard: "Olamma", corrected: "Ollama", isKnown: isKnown))
+        XCTAssertTrue(TextRules.isSafeToLearnImmediately(heard: "open code", corrected: "OpenCode", isKnown: isKnown))
+    }
+}

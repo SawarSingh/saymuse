@@ -264,7 +264,8 @@ enum TextRules {
     /// Looks at how the user edited a field right after Murmur typed into it. If they replaced
     /// a word or short phrase *inside the dictated text* with a similar-looking one (fixing a
     /// misheard name, say), returns (what was heard, what they meant).
-    static func correction(inserted: String, before: String, after: String) -> (heard: String, corrected: String)? {
+    static func correction(inserted: String, before: String, after: String,
+                           maxDifference: Double = 0.67) -> (heard: String, corrected: String)? {
         let b = Array(before), a = Array(after)
         guard b != a else { return nil }
 
@@ -297,7 +298,7 @@ enum TextRules {
         guard corrected.unicodeScalars.allSatisfy(allowed.contains), corrected.contains(where: \.isLetter) else { return nil }
         let distance = levenshtein(heard.lowercased(), corrected.lowercased())
         let ratio = Double(distance) / Double(max(heard.count, corrected.count))
-        guard ratio <= 0.67 else { return nil }
+        guard ratio <= maxDifference else { return nil }
         return (heard, corrected)
     }
 

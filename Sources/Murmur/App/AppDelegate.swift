@@ -70,6 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !Permissions.shared.allGranted {
             menu.addItem(item("Finish Setup…", #selector(showOnboarding)))
         }
+        let suggestions = Prefs.suggestWords ? LearningStore.shared.suggestions.count : 0
+        if suggestions > 0 {
+            menu.addItem(item("\(suggestions) Suggested Word\(suggestions == 1 ? "" : "s") for Your Dictionary…", #selector(showSettings)))
+        }
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(item("Setup Guide…", #selector(showOnboarding)))
         menu.addItem(.separator())

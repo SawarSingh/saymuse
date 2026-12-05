@@ -90,7 +90,15 @@ enum OllamaCleanup {
             messages.append(["role": "user", "content": user])
             messages.append(["role": "assistant", "content": assistant])
         }
-        messages.append(["role": "user", "content": CleanupService.userMessage(transcript, context)])
+        // Your own past dictations in this kind of app, as worked examples (small models learn
+        // much more from examples than from instructions).
+        var plain = context
+        plain.examples = []
+        for ex in context.examples.reversed() {
+            messages.append(["role": "user", "content": CleanupService.userMessage(ex.spoken, plain)])
+            messages.append(["role": "assistant", "content": ex.written])
+        }
+        messages.append(["role": "user", "content": CleanupService.userMessage(transcript, context, includeExamples: false)])
 
         let body: [String: Any] = [
             "model": model,

@@ -10,7 +10,7 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 - **On-device transcription** with Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Core ML). Audio never leaves the Mac.
 - **Filler removal, free.** A built-in filter drops "um", "uh", "er", "hmm" and stutters ("the, the") instantly, with no AI.
 - **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
-- **Learns your words.** A personal dictionary steers the speech model toward your names and jargon, and Murmur adds words automatically when you correct a misheard one.
+- **Learns from you.** A personal dictionary steers the speech model toward your names and jargon. Murmur learns spellings from your corrections, suggests words you use often, adapts each app's style to your edits, and shows the cleanup model examples of your own writing.
 - **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
 - **Per-app style.** Formal in email and documents, casual in chat apps, detected from the app (or website) you're typing in.
 - **Floating recording pill** with a live waveform while you talk.
@@ -91,12 +91,29 @@ All of this is stored locally in `~/Library/Application Support/Murmur/personali
   "often heard as" spellings. Dictionary words are passed to Whisper as a prompt, which biases
   recognition toward them, and to the Claude cleanup. Known mis-hearings are replaced, and
   dictionary words keep your capitalization.
-- **Learning from corrections.** After each dictation, Murmur watches the field it typed into
-  for up to 45 seconds. If you fix a word or short phrase *inside the dictated text* with a
-  similar spelling (e.g. "Catherine" → "Kathryn"), that fix is added to the dictionary (marked
-  *Learned*). Rewrites with different words and edits outside the dictation are ignored. It
-  needs no extra permissions, reads only that one field, and stores only the learned word.
-  Turn it off in Settings › Dictionary.
+- **Learning** (Settings › Dictionary › Learning). For 3 minutes after each dictation, Murmur
+  follows the field it typed into and learns from how you edit *the dictated text*. Each part
+  can be turned off, and **Forget Everything Learned** resets it:
+  - **Spellings from corrections.** Fixing a misheard word adds it to the dictionary (marked
+    *Learned*). A fix involving an unfamiliar word ("Olamma" → "Ollama") is learned
+    immediately. A swap between two ordinary words ("watched" → "washed", "Monday" →
+    "Friday") could be a one-off change of mind, so it's learned only after you've made the
+    same fix 3 times.
+  - **Suggested words.** Words your Mac's dictionary doesn't know (names, brands, words from
+    other languages) are counted across dictations. Any that appear in 2 or more show up as
+    suggestions, which you can correct and add in one click. The menu bar shows how many are
+    waiting.
+  - **Style from your edits.** If you remove the final period, lowercase the first letter, or
+    add a period 3 times in one kind of app, that app category switches style (Formal / Casual
+    / Very casual). The Style tab says why.
+  - **Your writing as examples.** After a cleaned dictation, the text as you left it is saved as
+    an example, up to 6 per kind of app. The next cleanup in that kind of app sees your 2 most
+    recent examples, so it picks up your punctuation and phrasing habits.
+
+  Murmur reads only the field it just typed into, and stops when you edit outside the dictated
+  text. It stores word counts, style tallies and short example pairs in `learning.json`, never
+  the rest of the field. The speech and cleanup models themselves are never retrained: all the
+  learning happens in this layer on top of them.
 - **Snippets** (Settings › Snippets). Dictate just the trigger phrase and Murmur types the
   saved text instead. The match ignores punctuation and capitalization, and a trigger only
   fires when it's the whole dictation, so a phrase in the middle of a sentence is left alone.
@@ -240,7 +257,7 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
 ## Privacy
 
 - Audio is processed on your Mac and is not stored.
-- Your dictionary, snippets and styles stay in `personalization.json` on this Mac.
+- Your dictionary, snippets and styles stay in `personalization.json`, and what Murmur learned in `learning.json`, both on this Mac.
 - History (last 25 dictations) is saved in `~/Library/Application Support/Murmur/history.json`. You can clear it in Settings.
 - Network access is limited to the one-time model download and, if you choose the Claude engine, transcript text sent to the Claude API. The Ollama engine runs on `127.0.0.1` only.
 
