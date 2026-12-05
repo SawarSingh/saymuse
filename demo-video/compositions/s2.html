@@ -1,0 +1,136 @@
+<template>
+  <style>
+#root { position: absolute; inset: 0; font-family: Poppins, sans-serif; color: #F4FBFB; }
+.grad { background: linear-gradient(100deg, #B0FFFA 0%, #0CE3FF 45%, #A78BFA 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title { position: absolute; left: 120px; top: 300px; width: 540px; font-size: 64px; line-height: 1.08;
+  font-weight: 600; letter-spacing: -0.02em; opacity: 0; }
+.speech { position: absolute; left: 120px; top: 520px; width: 540px; font-size: 36px; line-height: 1.5;
+  font-weight: 400; color: #9BB1B4; }
+.mic { display: block; width: 40px; height: 40px; margin-bottom: 14px; opacity: 0; }
+.tok { display: inline-block; position: relative; margin-right: 0.26em; opacity: 0; }
+.tok .strike { position: absolute; left: -2px; right: -2px; top: 54%; height: 4px; border-radius: 2px;
+  background: #A78BFA; transform-origin: left center; opacity: 0; }
+.key { position: absolute; left: 120px; top: 930px; width: 140px; height: 140px; border-radius: 26px;
+  background: #071113; border: 1px solid #173036; box-shadow: 0 10px 0 #0B1A1D, 0 18px 30px rgba(0,0,0,.5); opacity: 0; }
+.key .fn { position: absolute; right: 22px; top: 18px; font-size: 34px; font-weight: 500; color: #F4FBFB; }
+.key svg { position: absolute; left: 22px; bottom: 22px; width: 36px; height: 36px; }
+.key .x2 { position: absolute; left: 160px; top: 44px; font-size: 40px; font-weight: 600; color: #0CE3FF; opacity: 0; }
+.win { position: absolute; left: 720px; top: 150px; width: 1080px; height: 860px; background: #071113;
+  border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 1px #173036; overflow: hidden; }
+.bar { height: 64px; border-bottom: 1px solid #173036; display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 500; color: #9BB1B4; position: relative; }
+.lights { position: absolute; left: 24px; top: 23px; display: flex; gap: 10px; }
+.lights i { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.pill { position: absolute; left: 960px; top: 1088px; height: 76px; border-radius: 38px; padding: 0 32px;
+  display: flex; align-items: center; gap: 20px; background: rgba(22,20,31,.94); color: rgba(255,255,255,.9);
+  font-size: 31px; font-weight: 600; white-space: nowrap; opacity: 0;
+  box-shadow: 0 0 0 2px rgba(139,124,246,.55), 0 10px 24px rgba(0,0,0,.30); }
+.dot { width: 16px; height: 16px; border-radius: 50%; background: #F59E8B; }
+.wave { display: flex; align-items: center; gap: 6px; height: 48px; }
+.wave i { display: block; width: 6px; height: 48px; border-radius: 3px;
+  background: linear-gradient(90deg, #8B7CF6, #F59E8B); }
+.field { position: absolute; left: 32px; right: 32px; bottom: 32px; height: 80px; border: 2px solid #173036; background: #0D1C1F;
+  border-radius: 40px; font-size: 32px; display: flex; align-items: center; padding: 0 30px; white-space: nowrap; }
+.ph { color: #7F979A; position: absolute; left: 30px; }
+.caret { display: inline-block; width: 3px; height: 40px; background: #0CE3FF; margin-left: 2px; vertical-align: middle; }
+.paste { position: relative; opacity: 0; }
+.hl { position: absolute; left: -6px; right: -6px; top: -4px; bottom: -4px; border-radius: 8px;
+  background: rgba(12,227,255,.25); opacity: 0; }
+.bub { position: absolute; max-width: 700px; padding: 18px 28px; border-radius: 30px; font-size: 32px; line-height: 1.35; }
+.bub.in { left: 40px; background: #0D1C1F; border: 1px solid #173036; color: #F4FBFB; }
+.bub.out { right: 40px; background: #0CE3FF; color: #020808; font-weight: 500; opacity: 0; }
+</style>
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1200">
+<div class="title" id="s2-title0">Formal in email.</div>
+<div class="speech" id="s2-speech"><svg class="mic" id="s2-mic" viewBox="0 0 24 24" fill="none" stroke="#0CE3FF" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="tok" id="s2-t0">hey priya</span><span class="tok" id="s2-t1">so<span class="strike" id="s2-s1"></span></span><span class="tok" id="s2-t2">um<span class="strike" id="s2-s2"></span></span><span class="tok" id="s2-t3">can we push</span><span class="tok" id="s2-t4">tomorrow's call</span><span class="tok" id="s2-t5">to</span><span class="tok" id="s2-t6">like<span class="strike" id="s2-s6"></span></span><span class="tok" id="s2-t7">4 pm</span></div>
+<div class="key" id="s2-key"><span class="fn">fn</span><svg viewBox="0 0 24 24" fill="none" stroke="#9BB1B4" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></div>
+<div class="win " id="s2-win"><div class="bar"><span class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></span>New Message</div>
+<div style="padding:10px 40px; font-size:32px;">
+  <div style="padding:22px 0; border-bottom:1px solid #173036"><span style="color:#9BB1B4">To: </span>Priya Sharma</div>
+  <div style="padding:22px 0; border-bottom:1px solid #173036"><span style="color:#9BB1B4">Subject: </span>Tomorrow's call</div>
+  <div style="padding:30px 0; font-size:32px; line-height:1.5; position:relative">
+    <span class="paste" id="s2-paste"><span class="hl" id="s2-hl"></span>Hey Priya, can we push tomorrow's call to 4 PM?</span><span class="caret" id="s2-caret"></span>
+  </div>
+</div></div>
+<div class="pill" id="s2-pill-rec"><span class="dot" id="s2-rec-dot"></span><span class="wave"><i id="s2-rec-b0"></i><i id="s2-rec-b1"></i><i id="s2-rec-b2"></i><i id="s2-rec-b3"></i><i id="s2-rec-b4"></i><i id="s2-rec-b5"></i><i id="s2-rec-b6"></i><i id="s2-rec-b7"></i><i id="s2-rec-b8"></i><i id="s2-rec-b9"></i><i id="s2-rec-b10"></i><i id="s2-rec-b11"></i><i id="s2-rec-b12"></i><i id="s2-rec-b13"></i><i id="s2-rec-b14"></i><i id="s2-rec-b15"></i></span></div>
+<div class="pill" id="s2-pill-pol"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8B7CF6"/><stop offset="1" stop-color="#F59E8B"/></linearGradient></defs><path d="M4 20 15 9M14 4v3M12.5 5.5h3M19 9v3M17.5 10.5h3M8 4v2M7 5h2"/></svg><span>Polishing</span></div>
+  </div>
+  <script>
+
+const tl = gsap.timeline({ paused: true });
+const P = (s) => document.querySelector(s);
+function titleIn(sel, t) {
+  tl.fromTo(sel, { opacity: 1, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.34, ease: "power3.out" }, t);
+}
+function titleOut(sel, t) { tl.to(sel, { opacity: 0, duration: 0.2, ease: "power2.in" }, t); }
+function winEnter(sel, t) { tl.fromTo(sel, { x: 1300 }, { x: 0, duration: 0.55, ease: "power2.out" }, t); }
+function winExit(sel, t) { tl.to(sel, { x: -1500, duration: 0.5, ease: "power2.in" }, t); }
+function keyShow(sel, t) { tl.set(sel, { y: 0, scale: 0.9, opacity: 0 }, 0); tl.to(sel, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out" }, t); }
+function keyDown(sel, t) { tl.to(sel, { y: 8, duration: 0.07, ease: "power2.out" }, t); }
+function keyUp(sel, t) { tl.to(sel, { y: 0, duration: 0.1, ease: "power2.out" }, t); }
+function pillIn(sel, t) {   // the app fades its pill in over ~0.12 s
+  tl.fromTo(sel, { opacity: 0, xPercent: -50 }, { opacity: 1, xPercent: -50, duration: 0.13, ease: "none" }, t);
+}
+function pillOut(sel, t) { tl.to(sel, { opacity: 0, duration: 0.15, ease: "none" }, t); }
+function pillSet(sel) { tl.set(sel, { xPercent: -50 }, 0); }
+function dotPulse(sel, t0, t1) {
+  for (let t = t0, on = true; t < t1; t += 0.7, on = !on)
+    tl.to(sel, { scale: on ? 1 : 0.65, opacity: on ? 1 : 0.6, duration: 0.7, ease: "sine.inOut" }, t);
+}
+function wave(prefix, t0, t1, seed) {
+  // Rolling level history like the app: each step pushes a new level on the right.
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const N = 16, step = 1 / 12, levels = [];
+  const steps = Math.ceil((t1 - t0) / step) + N;
+  for (let k = 0; k < steps; k++) {
+    const env = 0.55 + 0.45 * Math.abs(Math.sin(k * 0.37) * Math.sin(k * 0.11 + 1));
+    levels.push(Math.min(1, Math.max(0.17, env * (0.35 + 0.75 * rnd()))));
+  }
+  for (let i = 0; i < N; i++) tl.set(`#${prefix}-b${i}`, { scaleY: 0.17 }, 0);
+  for (let k = 0; t0 + k * step < t1; k++)
+    for (let i = 0; i < N; i++) {
+      const j = k - (N - 1 - i);
+      tl.set(`#${prefix}-b${i}`, { scaleY: j >= 0 ? levels[j] : 0.17 }, t0 + k * step);
+    }
+}
+function words(prefix, n, t0, t1) {
+  const gap = (t1 - t0) / n;
+  for (let i = 0; i < n; i++)
+    tl.fromTo(`#${prefix}-t${i}`, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power3.out" }, t0 + i * gap);
+}
+function wordsAt(prefix, times) {
+  times.forEach((t, i) =>
+    tl.fromTo(`#${prefix}-t${i}`, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power3.out" }, t));
+}
+function strike(prefix, idx, t0) {
+  idx.forEach((i, k) => {
+    tl.fromTo(`#${prefix}-s${i}`, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.22, ease: "power2.out" }, t0 + k * 0.12);
+    tl.to(`#${prefix}-t${i}`, { opacity: 0.35, duration: 0.25 }, t0 + k * 0.12 + 0.18);
+  });
+}
+function paste(sel, hl, t) {
+  tl.set(sel, { opacity: 1 }, t);
+  tl.fromTo(hl, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: "power1.out" }, t + 0.15);
+}
+function caret(sel, t0, t1) {
+  for (let t = t0, on = false; t < t1; t += 0.5, on = !on) tl.set(sel, { opacity: on ? 1 : 0 }, t);
+}
+
+
+pillSet("#s2-pill-rec"); pillSet("#s2-pill-pol");
+winEnter("#s2-win", 0); caret("#s2-caret", 0.6, 6.45);
+titleIn("#s2-title0", 0.4);
+keyShow("#s2-key", 0.6); keyDown("#s2-key", 0.9);
+pillIn("#s2-pill-rec", 0.95); dotPulse("#s2-rec-dot", 0.95, 5.3); wave("s2-rec", 0.95, 5.3, 11);
+tl.fromTo("#s2-mic", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.0);
+wordsAt("s2", [0.09, 0.85, 1.06, 1.59, 2.00, 2.78, 2.91, 3.26].map((t) => 1.05 + t));
+keyUp("#s2-key", 5.3); pillOut("#s2-pill-rec", 5.3); pillIn("#s2-pill-pol", 5.35);
+strike("s2", [1, 2, 6], 5.45);
+pillOut("#s2-pill-pol", 6.35);
+paste("#s2-paste", "#s2-hl", 6.45); tl.set("#s2-caret", { opacity: 1 }, 6.45); caret("#s2-caret", 6.95, 9.3);
+winExit("#s2-win", 9.35);
+tl.to(["#s2-title0", "#s2-speech", "#s2-key"], { opacity: 0, duration: 0.25 }, 9.3);
+
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

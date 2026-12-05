@@ -1,0 +1,142 @@
+<template>
+  <style>
+#root { position: absolute; inset: 0; font-family: Poppins, sans-serif; color: #F4FBFB; }
+.grad { background: linear-gradient(100deg, #B0FFFA 0%, #0CE3FF 45%, #A78BFA 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title { position: absolute; left: 120px; top: 300px; width: 540px; font-size: 64px; line-height: 1.08;
+  font-weight: 600; letter-spacing: -0.02em; opacity: 0; }
+.speech { position: absolute; left: 120px; top: 520px; width: 540px; font-size: 36px; line-height: 1.5;
+  font-weight: 400; color: #9BB1B4; }
+.mic { display: block; width: 40px; height: 40px; margin-bottom: 14px; opacity: 0; }
+.tok { display: inline-block; position: relative; margin-right: 0.26em; opacity: 0; }
+.tok .strike { position: absolute; left: -2px; right: -2px; top: 54%; height: 4px; border-radius: 2px;
+  background: #A78BFA; transform-origin: left center; opacity: 0; }
+.key { position: absolute; left: 120px; top: 930px; width: 140px; height: 140px; border-radius: 26px;
+  background: #071113; border: 1px solid #173036; box-shadow: 0 10px 0 #0B1A1D, 0 18px 30px rgba(0,0,0,.5); opacity: 0; }
+.key .fn { position: absolute; right: 22px; top: 18px; font-size: 34px; font-weight: 500; color: #F4FBFB; }
+.key svg { position: absolute; left: 22px; bottom: 22px; width: 36px; height: 36px; }
+.key .x2 { position: absolute; left: 160px; top: 44px; font-size: 40px; font-weight: 600; color: #0CE3FF; opacity: 0; }
+.win { position: absolute; left: 720px; top: 150px; width: 1080px; height: 860px; background: #071113;
+  border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 1px #173036; overflow: hidden; }
+.bar { height: 64px; border-bottom: 1px solid #173036; display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 500; color: #9BB1B4; position: relative; }
+.lights { position: absolute; left: 24px; top: 23px; display: flex; gap: 10px; }
+.lights i { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.pill { position: absolute; left: 960px; top: 1088px; height: 76px; border-radius: 38px; padding: 0 32px;
+  display: flex; align-items: center; gap: 20px; background: rgba(22,20,31,.94); color: rgba(255,255,255,.9);
+  font-size: 31px; font-weight: 600; white-space: nowrap; opacity: 0;
+  box-shadow: 0 0 0 2px rgba(139,124,246,.55), 0 10px 24px rgba(0,0,0,.30); }
+.dot { width: 16px; height: 16px; border-radius: 50%; background: #F59E8B; }
+.wave { display: flex; align-items: center; gap: 6px; height: 48px; }
+.wave i { display: block; width: 6px; height: 48px; border-radius: 3px;
+  background: linear-gradient(90deg, #8B7CF6, #F59E8B); }
+.field { position: absolute; left: 32px; right: 32px; bottom: 32px; height: 80px; border: 2px solid #173036; background: #0D1C1F;
+  border-radius: 40px; font-size: 32px; display: flex; align-items: center; padding: 0 30px; white-space: nowrap; }
+.ph { color: #7F979A; position: absolute; left: 30px; }
+.caret { display: inline-block; width: 3px; height: 40px; background: #0CE3FF; margin-left: 2px; vertical-align: middle; }
+.paste { position: relative; opacity: 0; }
+.hl { position: absolute; left: -6px; right: -6px; top: -4px; bottom: -4px; border-radius: 8px;
+  background: rgba(12,227,255,.25); opacity: 0; }
+.bub { position: absolute; max-width: 700px; padding: 18px 28px; border-radius: 30px; font-size: 32px; line-height: 1.35; }
+.bub.in { left: 40px; background: #0D1C1F; border: 1px solid #173036; color: #F4FBFB; }
+.bub.out { right: 40px; background: #0CE3FF; color: #020808; font-weight: 500; opacity: 0; }
+#s3-speech { font-size: 32px; }</style>
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1200">
+<div class="title" id="s3-title0">Double-tap fn for hands-free.</div>
+<div class="title" id="s3-title1">Tap fn again to finish.</div>
+<div class="speech" id="s3-speech"><svg class="mic" id="s3-mic" viewBox="0 0 24 24" fill="none" stroke="#0CE3FF" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="tok" id="s3-t0">okay so<span class="strike" id="s3-s0"></span></span><span class="tok" id="s3-t1">notes from today's call</span><span class="tok" id="s3-t2">um<span class="strike" id="s3-s2"></span></span><span class="tok" id="s3-t3">they want the launch</span><span class="tok" id="s3-t4">moved to next monday,</span><span class="tok" id="s3-t5">a lighter home page</span><span class="tok" id="s3-t6">and uh<span class="strike" id="s3-s6"></span></span><span class="tok" id="s3-t7">a booking form</span><span class="tok" id="s3-t8">that works on mobile</span></div>
+<div class="key" id="s3-key"><span class="fn">fn</span><svg viewBox="0 0 24 24" fill="none" stroke="#9BB1B4" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span class="x2" id="s3-x2">×2</span></div>
+<div class="win " id="s3-win"><div class="bar"><span class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></span>Notes</div>
+<div style="padding:40px 56px;">
+  <div style="font-size:32px; color:#9BB1B4">5 December 2026</div>
+  <div style="font-size:46px; font-weight:700; margin:14px 0 26px">Client call</div>
+  <div style="font-size:32px; line-height:1.55; position:relative; max-width:960px">
+    <span class="paste" id="s3-paste" style="display:inline" data-hold><span class="hl" id="s3-hl"></span>Notes from today's call: they want the launch moved to next Monday, a lighter home page, and a booking form that works on mobile.</span><span class="caret" id="s3-caret"></span>
+  </div>
+</div></div>
+<div class="pill" id="s3-pill-hf"><span class="dot" id="s3-hf-dot"></span><span class="wave"><i id="s3-hf-b0"></i><i id="s3-hf-b1"></i><i id="s3-hf-b2"></i><i id="s3-hf-b3"></i><i id="s3-hf-b4"></i><i id="s3-hf-b5"></i><i id="s3-hf-b6"></i><i id="s3-hf-b7"></i><i id="s3-hf-b8"></i><i id="s3-hf-b9"></i><i id="s3-hf-b10"></i><i id="s3-hf-b11"></i><i id="s3-hf-b12"></i><i id="s3-hf-b13"></i><i id="s3-hf-b14"></i><i id="s3-hf-b15"></i></span><span>Hands-free · tap fn to finish</span></div>
+<div class="pill" id="s3-pill-pol"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8B7CF6"/><stop offset="1" stop-color="#F59E8B"/></linearGradient></defs><path d="M4 20 15 9M14 4v3M12.5 5.5h3M19 9v3M17.5 10.5h3M8 4v2M7 5h2"/></svg><span>Polishing</span></div>
+  </div>
+  <script>
+
+const tl = gsap.timeline({ paused: true });
+const P = (s) => document.querySelector(s);
+function titleIn(sel, t) {
+  tl.fromTo(sel, { opacity: 1, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.34, ease: "power3.out" }, t);
+}
+function titleOut(sel, t) { tl.to(sel, { opacity: 0, duration: 0.2, ease: "power2.in" }, t); }
+function winEnter(sel, t) { tl.fromTo(sel, { x: 1300 }, { x: 0, duration: 0.55, ease: "power2.out" }, t); }
+function winExit(sel, t) { tl.to(sel, { x: -1500, duration: 0.5, ease: "power2.in" }, t); }
+function keyShow(sel, t) { tl.set(sel, { y: 0, scale: 0.9, opacity: 0 }, 0); tl.to(sel, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out" }, t); }
+function keyDown(sel, t) { tl.to(sel, { y: 8, duration: 0.07, ease: "power2.out" }, t); }
+function keyUp(sel, t) { tl.to(sel, { y: 0, duration: 0.1, ease: "power2.out" }, t); }
+function pillIn(sel, t) {   // the app fades its pill in over ~0.12 s
+  tl.fromTo(sel, { opacity: 0, xPercent: -50 }, { opacity: 1, xPercent: -50, duration: 0.13, ease: "none" }, t);
+}
+function pillOut(sel, t) { tl.to(sel, { opacity: 0, duration: 0.15, ease: "none" }, t); }
+function pillSet(sel) { tl.set(sel, { xPercent: -50 }, 0); }
+function dotPulse(sel, t0, t1) {
+  for (let t = t0, on = true; t < t1; t += 0.7, on = !on)
+    tl.to(sel, { scale: on ? 1 : 0.65, opacity: on ? 1 : 0.6, duration: 0.7, ease: "sine.inOut" }, t);
+}
+function wave(prefix, t0, t1, seed) {
+  // Rolling level history like the app: each step pushes a new level on the right.
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const N = 16, step = 1 / 12, levels = [];
+  const steps = Math.ceil((t1 - t0) / step) + N;
+  for (let k = 0; k < steps; k++) {
+    const env = 0.55 + 0.45 * Math.abs(Math.sin(k * 0.37) * Math.sin(k * 0.11 + 1));
+    levels.push(Math.min(1, Math.max(0.17, env * (0.35 + 0.75 * rnd()))));
+  }
+  for (let i = 0; i < N; i++) tl.set(`#${prefix}-b${i}`, { scaleY: 0.17 }, 0);
+  for (let k = 0; t0 + k * step < t1; k++)
+    for (let i = 0; i < N; i++) {
+      const j = k - (N - 1 - i);
+      tl.set(`#${prefix}-b${i}`, { scaleY: j >= 0 ? levels[j] : 0.17 }, t0 + k * step);
+    }
+}
+function words(prefix, n, t0, t1) {
+  const gap = (t1 - t0) / n;
+  for (let i = 0; i < n; i++)
+    tl.fromTo(`#${prefix}-t${i}`, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power3.out" }, t0 + i * gap);
+}
+function wordsAt(prefix, times) {
+  times.forEach((t, i) =>
+    tl.fromTo(`#${prefix}-t${i}`, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power3.out" }, t));
+}
+function strike(prefix, idx, t0) {
+  idx.forEach((i, k) => {
+    tl.fromTo(`#${prefix}-s${i}`, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.22, ease: "power2.out" }, t0 + k * 0.12);
+    tl.to(`#${prefix}-t${i}`, { opacity: 0.35, duration: 0.25 }, t0 + k * 0.12 + 0.18);
+  });
+}
+function paste(sel, hl, t) {
+  tl.set(sel, { opacity: 1 }, t);
+  tl.fromTo(hl, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: "power1.out" }, t + 0.15);
+}
+function caret(sel, t0, t1) {
+  for (let t = t0, on = false; t < t1; t += 0.5, on = !on) tl.set(sel, { opacity: on ? 1 : 0 }, t);
+}
+
+
+pillSet("#s3-pill-hf"); pillSet("#s3-pill-pol");
+winEnter("#s3-win", 0); caret("#s3-caret", 0.6, 12.45);
+titleIn("#s3-title0", 0.4);
+keyShow("#s3-key", 0.6);
+keyDown("#s3-key", 0.95); keyUp("#s3-key", 1.05); keyDown("#s3-key", 1.25); keyUp("#s3-key", 1.35);
+tl.fromTo("#s3-x2", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power3.out" }, 1.3);
+tl.to("#s3-x2", { opacity: 0, duration: 0.3 }, 2.6);
+pillIn("#s3-pill-hf", 1.3); dotPulse("#s3-hf-dot", 1.3, 11.2); wave("s3-hf", 1.3, 11.2, 23);
+tl.fromTo("#s3-mic", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.4);
+wordsAt("s3", [0.05, 0.85, 2.73, 2.96, 4.15, 5.49, 7.03, 7.50, 8.45].map((t) => 1.5 + t));
+titleOut("#s3-title0", 9.0); titleIn("#s3-title1", 9.2);
+keyDown("#s3-key", 11.2); keyUp("#s3-key", 11.3);
+pillOut("#s3-pill-hf", 11.3); pillIn("#s3-pill-pol", 11.35);
+strike("s3", [0, 2, 6], 11.45);
+pillOut("#s3-pill-pol", 12.35);
+paste("#s3-paste", "#s3-hl", 12.45); tl.set("#s3-caret", { opacity: 1 }, 12.45);
+winExit("#s3-win", 15.45);
+tl.to(["#s3-title1", "#s3-speech", "#s3-key"], { opacity: 0, duration: 0.25 }, 15.4);
+
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

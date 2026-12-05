@@ -1,0 +1,18 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background-color: #020808; font-family: Poppins, sans-serif; color: #F4FBFB;
+      background-image: radial-gradient(circle at 78% 18%, rgba(12,227,255,.16), transparent 32%),
+        radial-gradient(circle at 12% 82%, rgba(89,12,255,.14), transparent 30%),
+        linear-gradient(rgba(23,48,54,.28) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23,48,54,.28) 1px, transparent 1px);
+      background-size: auto, auto, 64px 64px, 64px 64px; }
+    #menubar { position: absolute; left: 0; right: 0; top: 0; height: 44px; background: rgba(7,17,19,.72); border-bottom: 1px solid #173036;
+      display: flex; align-items: center; padding: 0 28px; font-size: 22px; font-weight: 500; gap: 34px; }
+    #menubar .sp { flex: 1; }
+    #menubar svg { width: 34px; height: 26px; fill: #F4FBFB; }
+  </style>
+  <div id="root" data-composition-id="desk" data-width="1920" data-height="1200" data-no-timeline>
+    <div id="menubar" data-layout-ignore><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span>
+      <svg viewBox="0 0 22 16" aria-label="Murmur menu bar icon"><rect x="1.0" y="5.1" width="1.9" height="5.9" rx="0.95"/><rect x="4.1" y="2.5" width="1.9" height="10.9" rx="0.95"/><rect x="7.2" y="1.0" width="1.9" height="14.0" rx="0.95"/><rect x="10.3" y="4.1" width="1.9" height="7.7" rx="0.95"/><rect x="13.4" y="1.6" width="1.9" height="12.9" rx="0.95"/><rect x="16.5" y="3.1" width="1.9" height="9.8" rx="0.95"/><rect x="19.6" y="5.5" width="1.9" height="5.0" rx="0.95"/></svg><span>Fri 5 Dec 10:41</span></div>
+  </div>
+</template>

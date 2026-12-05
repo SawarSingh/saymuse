@@ -1,0 +1,10 @@
+# Render output and caches
+renders/
+.hyperframes/
+# Catalog music is licensed for use in the video, not for redistribution: re-fetch it with
+# the media-use audio engine (see audio_request.json) before rendering.
+assets/bgm/
+# Studio preview caches
+.thumbnails/
+.media/
+.waveform-cache/

@@ -1,0 +1,30 @@
+{
+  "lines": [
+    {
+      "id": "s1-dictation",
+      "text": "Um, so, like... can we, can we move the call to three? No wait, four."
+    },
+    {
+      "id": "s2-dictation",
+      "text": "Hey Priya, so, um, can we push tomorrow's call to, like, 4 PM?"
+    },
+    {
+      "id": "s3-dictation",
+      "text": "Okay so, notes from today's call. Um, they want the launch moved to next Monday, a lighter home page, and, uh, a booking form that works on mobile."
+    },
+    {
+      "id": "s4-dictation-a",
+      "text": "Send it to Jaskaran."
+    },
+    {
+      "id": "s4-dictation-b",
+      "text": "Jaskaran, can you review it by Friday?"
+    }
+  ],
+  "bgm": {
+    "mode": "retrieve",
+    "query": "light warm minimal electronic pulse, bright and modern, about 100 bpm, productivity app demo, no vocals"
+  },
+  "provider": "kokoro",
+  "voice": "af_heart"
+}
