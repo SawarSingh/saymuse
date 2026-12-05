@@ -186,6 +186,7 @@ private struct CleanupSettings: View {
             switch CleanupProvider(rawValue: provider) ?? .local {
             case .local: LocalCleanupSection()
             case .claude: ClaudeCleanupSection()
+            case .gemini: GeminiCleanupSection()
             case .off: EmptyView()
             }
         }
@@ -344,6 +345,77 @@ private struct ClaudeCleanupSection: View {
         Task {
             do {
                 let out = try await CleanupService.clean("um so this is uh a test of of the cleanup you know", apiKey: key)
+                testState = "Working. Sample: “\(out)”"
+            } catch {
+                testState = error.localizedDescription
+            }
+            testing = false
+        }
+    }
+}
+
+private struct GeminiCleanupSection: View {
+    @AppStorage(PrefKey.geminiModel) private var model = GeminiCleanup.defaultModel
+    @State private var keyField = ""
+    @State private var hasKey = Keychain.hasGeminiKey
+    @State private var testState: String?
+    @State private var testing = false
+
+    var body: some View {
+        Section {
+            Text("On Google's free tier, Google may use the text you send to improve its products, and human reviewers may read it. Paid plans don't train on your prompts.")
+                .font(.caption).foregroundStyle(.secondary)
+            if hasKey {
+                HStack {
+                    Label("API key saved in your Keychain", systemImage: "key.fill")
+                    Spacer()
+                    Button("Test") { test() }.disabled(testing)
+                    Button("Remove", role: .destructive) {
+                        Keychain.deleteGeminiKey()
+                        hasKey = false
+                        testState = nil
+                    }
+                }
+            } else {
+                SecureField("AIza…", text: $keyField)
+                HStack {
+                    Link("Get a key at aistudio.google.com/api-keys", destination: URL(string: "https://aistudio.google.com/api-keys")!)
+                        .font(.caption)
+                    Spacer()
+                    Button("Save Key") {
+                        if Keychain.setGeminiKey(keyField) {
+                            keyField = ""
+                            hasKey = true
+                            test()
+                        } else {
+                            testState = "Couldn't save to the Keychain."
+                        }
+                    }
+                    .disabled(keyField.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            HStack {
+                Text("Model")
+                Spacer()
+                TextField(GeminiCleanup.defaultModel, text: $model)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+            }
+            if testing { ProgressView().controlSize(.small) }
+            if let testState { Text(testState).font(.caption).foregroundStyle(.secondary) }
+        } header: { Text("Google Gemini API key") } footer: {
+            Text("Stored only in the macOS Keychain. The text of each transcript (never audio) is sent to the Gemini API (\(model)). The free tier is enough for personal dictation; usage limits reset over time.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func test() {
+        guard let key = Keychain.geminiKey else { return }
+        testing = true
+        testState = nil
+        Task {
+            do {
+                let out = try await GeminiCleanup.clean("um so this is uh a test of of the cleanup you know", apiKey: key, model: model)
                 testState = "Working. Sample: “\(out)”"
             } catch {
                 testState = error.localizedDescription

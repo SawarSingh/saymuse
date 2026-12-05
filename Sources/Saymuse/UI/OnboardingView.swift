@@ -61,7 +61,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Feature(icon: "lock.shield", text: "Transcribed on your Mac – audio never leaves it.")
                 Feature(icon: "keyboard", text: "Works in any text field: Mail, Slack, Notes, your browser, your editor.")
-                Feature(icon: "wand.and.stars", text: "Optional polish with Claude removes ums and fixes punctuation.")
+                Feature(icon: "wand.and.stars", text: "Optional polish with Claude or Gemini removes ums and fixes punctuation.")
             }
             .padding(.top, 10)
         }

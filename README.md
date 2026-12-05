@@ -9,7 +9,7 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 
 - **On-device transcription** with Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit) and Core ML). Audio never leaves the Mac.
 - **Filler removal, free.** A built-in filter drops "um", "uh", "er", "hmm" and stutters ("the, the") instantly, with no AI.
-- **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
+- **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private), the Claude API, or Google's Gemini API (free tier). It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
 - **Learns from you.** A personal dictionary steers the speech model toward your names and jargon. Saymuse learns spellings from your corrections, suggests words you use often, adapts each app's style to your edits, and shows the cleanup model examples of your own writing.
 - **Spoken lists.** Say "first…, second…, third…", "number one…", "step one…" or "bullet point…" and Saymuse types a bulleted or numbered list, even with AI cleanup off.
 - **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
@@ -123,7 +123,7 @@ All of this is stored locally in `~/Library/Application Support/Saymuse/personal
 
 - **Dictionary** (Settings › Dictionary). Add names, product names and jargon, with optional
   "often heard as" spellings. Dictionary words are passed to Whisper as a prompt, which biases
-  recognition toward them, and to the Claude cleanup. Known mis-hearings are replaced, and
+  recognition toward them, and to the cloud cleanup. Known mis-hearings are replaced, and
   dictionary words keep your capitalization.
 - **Learning** (Settings › Dictionary › Learning). For 3 minutes after each dictation, Saymuse
   follows the field it typed into and learns from how you edit *the dictated text*. Each part
@@ -155,7 +155,7 @@ All of this is stored locally in `~/Library/Application Support/Saymuse/personal
   (lowercase sentence starts, names and "I" kept) for each kind of app: messages & chat, email,
   documents, code, everything else. In browsers, Saymuse uses the page title to tell Gmail from
   Slack from Google Docs. Defaults: chat is casual, everything else formal. With cleanup on,
-  the style also tells Claude how to polish the text.
+  the style also tells the cleanup model how to polish the text.
 
 ### Speech models
 
@@ -187,6 +187,7 @@ Saymuse cleans text in two stages (Settings › Cleanup):
 | --- | --- | --- | --- | --- |
 | **On this Mac (Ollama)**, default | Free | Never leaves your Mac | ~0.3–1.3 s | Good; occasionally misses a self-correction |
 | **Claude API** | ~½ US cent per dictation | Transcript text sent to Anthropic | network-dependent | Best |
+| **Gemini API** | Free tier | Transcript text sent to Google; free tier may be reviewed | network-dependent | Very good |
 | Off | Free | n/a | instant | Filler removal only |
 
 \*Measured on an M5 MacBook Air with `qwen2.5:3b`, for one sentence to a long paragraph.
@@ -227,6 +228,14 @@ Dictionary helps the most.
 the transcript **text** (never audio) to `claude-opus-5-5` at low effort. The API is billed per
 use by Anthropic, separately from Claude Pro/Max subscriptions.
 
+**Gemini.** Choose *Gemini API* and paste a key from
+[aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), click **Save Key**, then
+**Test**. The key goes only into the login Keychain (service `dev.saymuse.Saymuse`, account
+`gemini-api-key`). Saymuse sends the transcript **text** (never audio) to
+`gemini-3.5-flash-lite` with thinking kept to a minimum. The free tier is enough for personal
+dictation. On that free tier, Google may use the text you send to improve its products, and
+human reviewers may read it; paid plans don't train on your prompts.
+
 **AI chat apps skip the AI cleanup** (Settings › Cleanup, on by default). Claude, ChatGPT,
 Gemini and Perplexity, as desktop apps or browser tabs, understand raw speech fine, so dictation
 there pastes as soon as transcription finishes. The free filler removal and Title Case fix still
@@ -242,7 +251,7 @@ in the menu.
 hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
    ─► TranscriptionEngine (WhisperKit on-device, prompted with your dictionary)
    ─► dictionary fixes ─► filler removal ─► snippet?
-   ─► AI cleanup (Ollama on-device, or Claude; optional) ─► per-app style
+   ─► AI cleanup (Ollama on-device, Claude, or Gemini; optional) ─► per-app style
    ─► TextInserter (clipboard + ⌘V, then restores your clipboard)
    ─► CorrectionWatcher (learns from your fixes)
 ```
@@ -252,7 +261,7 @@ hotkey (hold or double-tap) ─► AudioRecorder (AVAudioEngine → 16 kHz mono)
 | `Sources/Saymuse/App` | Entry point, menu bar, dictation pipeline, windows, self-test hook |
 | `Sources/Saymuse/Audio` | Microphone capture and resampling |
 | `Sources/Saymuse/Transcription` | `TranscriptionEngine` protocol, WhisperKit engine, model list |
-| `Sources/Saymuse/Cleanup` | AI cleanup: Ollama (local) and Claude providers, shared prompt |
+| `Sources/Saymuse/Cleanup` | AI cleanup: Ollama (local), Claude and Gemini providers, shared prompt |
 | `Sources/Saymuse/Personalization` | Dictionary, snippets, styles, app detection, correction learning |
 | `Sources/Saymuse/Input` | Hotkey monitor, text insertion, permissions |
 | `Sources/Saymuse/UI` | Recording pill, settings, onboarding, brand |
@@ -305,7 +314,7 @@ Logs: `log stream --predicate 'subsystem == "dev.saymuse.Saymuse"'`.
 - Audio is processed on your Mac and is not stored.
 - Your dictionary, snippets and styles stay in `personalization.json`, and what Saymuse learned in `learning.json`, both on this Mac.
 - History (last 25 dictations) is saved in `~/Library/Application Support/Saymuse/history.json`. You can clear it in Settings.
-- Network access is limited to the one-time model download and, if you choose the Claude engine, transcript text sent to the Claude API. The Ollama engine runs on `127.0.0.1` only.
+- Network access is limited to the one-time model download and, if you choose a cloud engine, transcript text sent to the Claude or Gemini API. The Ollama engine runs on `127.0.0.1` only.
 
 ## Known limitations
 

@@ -374,7 +374,10 @@ final class DictationController: ObservableObject {
     private func polish(_ text: String, context: CleanupService.Context) async -> String? {
         let provider = Prefs.cleanupProvider
         let claudeKey = Keychain.apiKey
-        guard provider == .local || (provider == .claude && claudeKey != nil) else { return nil }
+        let geminiKey = Keychain.geminiKey
+        guard provider == .local
+            || (provider == .claude && claudeKey != nil)
+            || (provider == .gemini && geminiKey != nil) else { return nil }
         phase = .polishing
         indicator.show(.polishing)
         onStateChange?()
@@ -382,6 +385,7 @@ final class DictationController: ObservableObject {
             switch provider {
             case .local: return try await OllamaCleanup.clean(text, model: Prefs.ollamaModel, context: context)
             case .claude: return try await CleanupService.clean(text, apiKey: claudeKey!, context: context)
+            case .gemini: return try await GeminiCleanup.clean(text, apiKey: geminiKey!, model: Prefs.geminiModel, context: context)
             case .off: return nil
             }
         } catch OllamaCleanup.OllamaError.notRunning {

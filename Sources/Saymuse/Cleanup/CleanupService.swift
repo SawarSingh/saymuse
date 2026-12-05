@@ -2,13 +2,14 @@ import Foundation
 
 /// Where the optional AI cleanup pass runs.
 enum CleanupProvider: String, CaseIterable, Identifiable {
-    case off, local, claude
+    case off, local, claude, gemini
     var id: String { rawValue }
     var title: String {
         switch self {
         case .off: "Off"
         case .local: "On this Mac (Ollama)"
         case .claude: "Claude API"
+        case .gemini: "Gemini API"
         }
     }
 }
