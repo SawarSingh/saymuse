@@ -275,3 +275,38 @@ final class TitleCaseTests: XCTestCase {
         XCTAssertEqual(TextRules.fixTitleCase(normal), normal)
     }
 }
+
+final class SpokenListTests: XCTestCase {
+    func testOrdinalList() {
+        let list = TextRules.detectList("Here is what I need you to do. First, update the README, second, add tests and third, deploy it to Railway.")
+        XCTAssertEqual(list?.formatted(), "Here is what I need you to do:\n- Update the README\n- Add tests\n- Deploy it to Railway.")
+    }
+
+    func testNumberedListWithFinally() {
+        let list = TextRules.detectList("So the plan is number one fix the login bug number two add dark mode and finally ship it")
+        XCTAssertNil(list, "markers must start a clause")
+        let spoken = TextRules.detectList("So the plan is, number one, fix the login bug. Number two, add dark mode. Number three, ship it.")
+        XCTAssertEqual(spoken?.formatted(), "So the plan is:\n1. Fix the login bug.\n2. Add dark mode.\n3. Ship it.")
+    }
+
+    func testFinallyClosesAListOfThreeOrMore() {
+        let list = TextRules.detectList("First, buy milk. Second, call mom. Finally, book the tickets.")
+        XCTAssertEqual(list?.items, ["Buy milk.", "Call mom.", "Book the tickets."])
+    }
+
+    func testClosingRemarkBecomesOutro() {
+        let list = TextRules.detectList("Firstly, rename the file. Secondly, push the branch. Let me know when it's done.")
+        XCTAssertEqual(list?.formatted(), "- Rename the file.\n- Push the branch.\n\nLet me know when it's done.")
+    }
+
+    func testExplicitBulletPoints() {
+        let list = TextRules.detectList("Bullet point eggs, bullet point milk, bullet point bread")
+        XCTAssertEqual(list?.items, ["Eggs", "Milk", "Bread"])
+    }
+
+    func testOrdinaryUseOfOrdinalsIsNotAList() {
+        XCTAssertNil(TextRules.detectList("At first I didn't like it, but give it a second and you'll see."))
+        XCTAssertNil(TextRules.detectList("First, let me say thanks for the help yesterday."))
+        XCTAssertNil(TextRules.detectList("Second, I think we should wait. First, though, coffee."))
+    }
+}

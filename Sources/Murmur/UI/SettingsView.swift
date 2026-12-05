@@ -157,11 +157,15 @@ private struct CleanupSettings: View {
     @AppStorage(PrefKey.cleanupProvider) private var provider = CleanupProvider.local.rawValue
     @AppStorage(PrefKey.removeFillers) private var removeFillers = true
     @AppStorage(PrefKey.skipCleanupInAIChat) private var skipInAIChat = true
+    @AppStorage(PrefKey.formatLists) private var formatLists = true
 
     var body: some View {
         Form {
             Section {
                 Toggle("Remove filler sounds (um, uh, er, hmm) and stutters", isOn: $removeFillers)
+                Toggle("Turn spoken lists into bullet points", isOn: $formatLists)
+                Text("Say “first…, second…, third…”, “number one…, number two…”, “step one…” or “bullet point…” and Murmur types a list.")
+                    .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Always on, no AI") } footer: {
                 Text("Instant and offline. Words that are only sometimes fillers (“like”, “you know”, “I mean”), false starts and punctuation need the AI cleanup below.")
                     .font(.caption).foregroundStyle(.secondary)

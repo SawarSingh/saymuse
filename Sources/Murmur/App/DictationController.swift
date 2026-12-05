@@ -320,11 +320,27 @@ final class DictationController: ObservableObject {
                 let ctx = CleanupService.Context(appName: context.appName, category: context.category,
                                                  tone: tone, vocabulary: personal.vocabularyWords,
                                                  examples: LearningStore.shared.examples(for: context.category))
-                if !skipsCleanup(context), let polished = await polish(raw, context: ctx) {
-                    finalText = TextRules.applyVocabulary(polished, personal.vocabulary)
-                    cleaned = true
+                let keep = Set(personal.vocabularyWords)
+                // Tidies one piece of text: optional AI cleanup, dictionary spellings, app style.
+                func finish(_ text: String) async -> String {
+                    var out = text
+                    if !skipsCleanup(context), let polished = await polish(text, context: ctx) {
+                        out = TextRules.applyVocabulary(polished, personal.vocabulary)
+                        cleaned = true
+                    }
+                    return TextRules.applyTone(out, tone, keepCapitalized: keep)
                 }
-                finalText = TextRules.applyTone(finalText, tone, keepCapitalized: Set(personal.vocabularyWords))
+                if Prefs.formatLists, var list = TextRules.detectList(raw) {
+                    // A dictated list: clean the intro and each item on its own, then lay it out.
+                    if let intro = list.intro { list.intro = await finish(intro) }
+                    var items: [String] = []
+                    for item in list.items { items.append(await finish(item)) }
+                    list.items = items
+                    if let outro = list.outro { list.outro = await finish(outro) }
+                    finalText = list.formatted()
+                } else {
+                    finalText = await finish(raw)
+                }
             }
 
             indicator.hide()

@@ -9,6 +9,7 @@ enum PrefKey {
     static let ollamaModel = "ollamaModel"
     static let removeFillers = "removeFillers"
     static let skipCleanupInAIChat = "skipCleanupInAIChat"
+    static let formatLists = "formatLists"
     static let playSounds = "playSounds"
     static let trailingSpace = "trailingSpace"
     static let onboardingComplete = "onboardingComplete"
@@ -33,6 +34,7 @@ enum Prefs {
             PrefKey.ollamaModel: OllamaCleanup.defaultModel,
             PrefKey.removeFillers: true,
             PrefKey.skipCleanupInAIChat: true,
+            PrefKey.formatLists: true,
             PrefKey.playSounds: true,
             PrefKey.trailingSpace: true,
             PrefKey.onboardingComplete: false,
@@ -52,6 +54,7 @@ enum Prefs {
     static var ollamaModel: String { d.string(forKey: PrefKey.ollamaModel) ?? OllamaCleanup.defaultModel }
     static var removeFillers: Bool { d.bool(forKey: PrefKey.removeFillers) }
     static var skipCleanupInAIChat: Bool { d.bool(forKey: PrefKey.skipCleanupInAIChat) }
+    static var formatLists: Bool { d.bool(forKey: PrefKey.formatLists) }
 
     /// Users who saved a Claude key before providers existed keep using Claude.
     static func migrate() {

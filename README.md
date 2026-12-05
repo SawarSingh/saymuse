@@ -11,6 +11,7 @@ focus: TextEdit, Mail, Slack, a browser text box, your editor. For longer dictat
 - **Filler removal, free.** A built-in filter drops "um", "uh", "er", "hmm" and stutters ("the, the") instantly, with no AI.
 - **AI cleanup, your choice of engine.** A local open-source model via [Ollama](https://ollama.com) (free, offline, private) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4"), and fixes punctuation.
 - **Learns from you.** A personal dictionary steers the speech model toward your names and jargon. Murmur learns spellings from your corrections, suggests words you use often, adapts each app's style to your edits, and shows the cleanup model examples of your own writing.
+- **Spoken lists.** Say "first…, second…, third…", "number one…", "step one…" or "bullet point…" and Murmur types a bulleted or numbered list, even with AI cleanup off.
 - **Snippets.** Say a trigger phrase ("my calendar link") to type saved text.
 - **Per-app style.** Formal in email and documents, casual in chat apps, detected from the app (or website) you're typing in.
 - **Floating recording pill** with a live waveform while you talk.
@@ -82,6 +83,30 @@ Hotkey choices: **fn/🌐** (default), **Right ⌥**, **Right ⌘**, or **⌃⌥
 (under 0.3 s) does nothing. Two quick taps within 0.45 s start hands-free mode, where the pill
 shows "Hands-free · tap fn to finish". Hands-free stops on its own after 10 minutes, and
 push-to-talk after 5. You can turn double-tap off in Settings › General.
+
+### Spoken lists
+
+When you enumerate items, Murmur types a list (Settings › Cleanup › *Turn spoken lists into
+bullet points*):
+
+```
+"Here's what I need. First, update the readme, second, add tests,      Here's what I need:
+ and third, deploy it. Let me know when it's done."               →    - Update the readme
+                                                                        - Add tests
+                                                                        - Deploy it.
+
+                                                                        Let me know when it's done.
+```
+
+- Markers: *first / second / third…* (plus *finally* or *lastly* for the last item) give
+  bullets. *Number one / two…*, *step one…* and *point one…* give a numbered list. *Bullet
+  point…* or *next point…* give explicit bullets.
+- A marker only counts at the start of a clause, the sequence has to start at one and run in
+  order, and there must be at least two items. So "at first I didn't like it" or "give it a
+  second" stay as normal sentences.
+- The list uses `- ` and `1.`, which render as a list in Markdown apps (Claude, Slack, Notion)
+  and read cleanly as plain text elsewhere. With AI cleanup on, the intro and each item are
+  cleaned separately.
 
 ### Personalization
 
@@ -269,6 +294,9 @@ Logs: `log stream --predicate 'subsystem == "dev.murmur.Murmur"'`.
 
 ## Known limitations
 
+- Names the speech model hasn't heard of come out wrong ("Murmur" → "Marmar", "Claude" →
+  "cloud") until you add them to your Dictionary. The Dictionary both steers recognition and
+  replaces known mis-hearings.
 - Whisper's Base model can transcribe the same audio slightly differently from run to run (for
   example punctuation, or "Um" heard as "Arm"). The Small model is more consistent, at the cost
   of a longer first load.
