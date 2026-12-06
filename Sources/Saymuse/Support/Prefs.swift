@@ -7,6 +7,7 @@ enum PrefKey {
     static let cleanupEnabled = "cleanupEnabled"   // legacy (before providers)
     static let cleanupProvider = "cleanupProvider"
     static let ollamaModel = "ollamaModel"
+    static let geminiModel = "geminiModel"
     static let removeFillers = "removeFillers"
     static let skipCleanupInAIChat = "skipCleanupInAIChat"
     static let formatLists = "formatLists"
@@ -32,6 +33,7 @@ enum Prefs {
             PrefKey.cleanupEnabled: true,
             PrefKey.cleanupProvider: CleanupProvider.local.rawValue,
             PrefKey.ollamaModel: OllamaCleanup.defaultModel,
+            PrefKey.geminiModel: GeminiCleanup.defaultModel,
             PrefKey.removeFillers: true,
             PrefKey.skipCleanupInAIChat: true,
             PrefKey.formatLists: true,
@@ -52,6 +54,7 @@ enum Prefs {
         CleanupProvider(rawValue: d.string(forKey: PrefKey.cleanupProvider) ?? "") ?? .local
     }
     static var ollamaModel: String { d.string(forKey: PrefKey.ollamaModel) ?? OllamaCleanup.defaultModel }
+    static var geminiModel: String { d.string(forKey: PrefKey.geminiModel) ?? GeminiCleanup.defaultModel }
     static var removeFillers: Bool { d.bool(forKey: PrefKey.removeFillers) }
     static var skipCleanupInAIChat: Bool { d.bool(forKey: PrefKey.skipCleanupInAIChat) }
     static var formatLists: Bool { d.bool(forKey: PrefKey.formatLists) }
