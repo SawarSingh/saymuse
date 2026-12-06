@@ -335,3 +335,29 @@ final class AudioChunkerTests: XCTestCase {
         }
     }
 }
+
+final class CleanupCheckTests: XCTestCase {
+    func testNumbersWrittenAsDigitsAreNotMissing() {
+        XCTAssertTrue(TextRules.missingContentWords(original: "meet at ten thirty tomorrow morning", cleaned: "Meet at 10:30 tomorrow morning.").isEmpty)
+        XCTAssertEqual(TextRules.missingContentWords(original: "meet at ten thirty tomorrow morning", cleaned: "Meet tomorrow morning."), ["thirty"])
+    }
+
+    func testWordsCorrectedAwayAreNotMissing() {
+        XCTAssertTrue(TextRules.missingContentWords(original: "send the invoice to Priya no wait to Ananya by five pm",
+                                                    cleaned: "Send the invoice to Ananya by 5 PM.").isEmpty)
+        XCTAssertEqual(TextRules.missingContentWords(original: "send the invoice to Priya and Ananya by five pm",
+                                                     cleaned: "Send the invoice to Ananya by 5 PM."), ["priya"])
+    }
+
+    func testAcceptsDigitsCorrectionsAndAmPm() throws {
+        let said = "So the plan for tomorrow is, we meet the client at ten thirty at their office in Gurgaon, then, after that I need to review the Saymuse pull request and, send the invoice to Priya no wait to Ananya by five pm"
+        let gemini = "So the plan for tomorrow is: we meet the client at 10:30 AM at their office in Gurgaon. After that, I need to review the Saymuse pull request and send the invoice to Ananya by 5 PM."
+        XCTAssertEqual(try OllamaCleanup.sanitize(gemini, original: said), gemini)
+        XCTAssertEqual(try OllamaCleanup.sanitize("Call me at 9:30 AM.", original: "call me at nine thirty"), "Call me at 9:30 AM.")
+    }
+
+    func testStillRejectsADroppedNameWithoutACorrection() {
+        XCTAssertThrowsError(try OllamaCleanup.sanitize("Please send the invoice to Ananya by 5 PM tomorrow.",
+                                                        original: "please send the invoice to Priya and Ananya by five pm tomorrow along with the receipts"))
+    }
+}

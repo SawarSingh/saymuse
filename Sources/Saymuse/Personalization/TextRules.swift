@@ -247,12 +247,47 @@ enum TextRules {
         return all.filter { !lightWords.contains($0) && seen.insert($0).inserted }
     }
 
+    /// Spoken numbers, which a cleanup model may rightly write as digits ("ten thirty" → "10:30").
+    static let spokenNumberWords: Set<String> = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+        "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty",
+        "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "half", "quarter",
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh",
+        "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
+        "twentieth", "thirtieth",
+    ]
+
+    /// Phrases a speaker uses to correct themselves ("to Priya, no wait, to Ananya").
+    private static let correctionMarkers: [[String]] = [
+        ["no", "wait"], ["wait", "no"], ["no", "sorry"], ["sorry"], ["i", "mean"], ["or", "rather"],
+        ["actually", "no"], ["no", "no"],
+    ]
+
+    /// Words spoken just before a self-correction (up to three), which a cleanup may rightly drop.
+    static func correctedAway(_ original: String) -> Set<String> {
+        let words = original.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
+        var out = Set<String>()
+        for i in words.indices {
+            for marker in correctionMarkers where i + marker.count <= words.count {
+                if Array(words[i..<(i + marker.count)]) == marker {
+                    out.formUnion(words[max(0, i - 3)..<i])
+                }
+            }
+        }
+        return out
+    }
+
     /// Meaningful words in `original` with no counterpart in `cleaned`. Matching is by the first
-    /// four letters, so "fetch" → "fetched" or "10 30" → "10:30" don't count as missing.
+    /// four letters, so "fetch" → "fetched" or "10 30" → "10:30" don't count as missing. Spoken
+    /// numbers don't count when the cleanup wrote digits, nor do words the speaker corrected away.
     static func missingContentWords(original: String, cleaned: String) -> [String] {
         let out = cleaned.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
         let prefixes = Set(out.map { String($0.prefix(4)) })
-        return contentWords(original).filter { !prefixes.contains(String($0.prefix(4))) }
+        let hasDigits = cleaned.contains { $0.isASCII && $0.isNumber }
+        let corrected = correctedAway(original)
+        return contentWords(original).filter {
+            !prefixes.contains(String($0.prefix(4))) && !(hasDigits && spokenNumberWords.contains($0)) && !corrected.contains($0)
+        }
     }
 
     // MARK: Snippets
